@@ -14,6 +14,16 @@ Details are in [project_docs/handoff/](project_docs/handoff/).
 
 ---
 
+## Code provenance
+This project builds on the open-source research project **LA-Light** ([Traffic-Alpha/LLM-Assisted-Light](https://github.com/Traffic-Alpha/LLM-Assisted-Light)) by WANG Maonan et al., released under the Apache 2.0 license (see [LICENSE](LICENSE)). The original authors' commits are kept in the git history.
+
+| Part | Source |
+|---|---|
+| `la_light/` (except `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `run_*.py`, `analyze_tsc_results.py`, [README.md](README.md) | Original LA-Light project, unchanged |
+| `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `project_docs/`, Docker, CI, `README_DOAN*.md` | Developed by the project team |
+
+---
+
 ## Contents
 1. [Product overview](#1-product-overview)
 2. [Requirements](#2-requirements)

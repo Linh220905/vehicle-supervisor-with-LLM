@@ -14,6 +14,16 @@ Chi tiết ở [project_docs/handoff/](project_docs/handoff/).
 
 ---
 
+## Nguồn gốc mã nguồn
+Đồ án xây dựng trên dự án nghiên cứu mã nguồn mở **LA-Light** ([Traffic-Alpha/LLM-Assisted-Light](https://github.com/Traffic-Alpha/LLM-Assisted-Light)) của WANG Maonan và cộng sự, phát hành theo giấy phép Apache 2.0 (xem [LICENSE](LICENSE)). Các commit của tác giả gốc được giữ nguyên trong lịch sử git.
+
+| Phần | Nguồn |
+|---|---|
+| `la_light/` (trừ `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `run_*.py`, `analyze_tsc_results.py`, [README.md](README.md) | Dự án gốc LA-Light, giữ nguyên |
+| `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `project_docs/`, Docker, CI, `README_DOAN*.md` | Nhóm đồ án phát triển |
+
+---
+
 ## Mục lục
 1. [Tổng quan sản phẩm](#1-tổng-quan-sản-phẩm)
 2. [Yêu cầu](#2-yêu-cầu)
