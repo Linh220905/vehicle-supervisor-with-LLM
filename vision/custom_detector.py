@@ -15,7 +15,7 @@ Setup
 -----
 1. `pip install -r vision/requirements-model.txt` (PyTorch with CUDA first, see that file).
 2. Put the weights in `models/` (see above), or set VISION_MODEL_PATH in .env,
-   or `detector_options.model_path` on a camera. `models/` is git-ignored: never commit weights.
+   or `detector_options.model_path` on a camera. The two weights above are committed in `models/`.
 3. Cameras page: detector "custom". Quick check: `python -m vision.check_detector image.jpg`.
 
 detector_options (all optional, set per camera)

@@ -379,7 +379,7 @@ Each role can be an AI agent or a team member. One person can hold several roles
    - In `__init__(model_path, confidence, **options)`, load the model.
    - In `detect(frame)`, return a `list[Detection]` in pixel coordinates.
    - There is an example in [project_docs/user_manual.md](project_docs/user_manual.md), section 4.
-2. Put the weights in `models/` (ignored by .gitignore) and set `VISION_MODEL_PATH` in `.env`. If the model needs its own library (for example `ultralytics`), add it to `backend/requirements.txt` and record it in the A2 handoff file.
+2. Put the weights in `models/` (`yolo12m_street_v5.pt` and `traffic_best.pt` ship with the repo; add new `.pt` files to git) and set `VISION_MODEL_PATH` in `.env`. If the model needs its own library (for example `ultralytics`), add it to `backend/requirements.txt` and record it in the A2 handoff file.
 3. Check it:
    - Run `python -m vision.check_detector image.jpg`.
    - In the UI: open the Cameras page, choose the `custom` detector, click Preview.
@@ -459,7 +459,7 @@ Each agent writes **only to its own file**, `project_docs/handoff/<AGENT_ID>.md`
 **Never:**
 - Edit outside the area you own.
 - Edit `README.md`, `run_*.py`, `la_light/env` or `la_light/llm` (unless A0 agrees and the reason is recorded).
-- Commit `.env`, `config.yaml`, API keys, model weights (`*.pt`, `*.onnx`), large videos, `results/` or `*.db`.
+- Commit `.env`, `config.yaml`, API keys, model weights outside `models/*.pt` (`*.onnx`, `.pt` over 50 MB), large videos, `results/` or `*.db`.
 - Hand-write REST types in the frontend, or hand-edit `contracts/openapi.json` or `schema.d.ts`.
 - Call SUMO or TraCI outside the run's own thread.
 

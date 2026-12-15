@@ -193,5 +193,6 @@ smartlight.db-*
 *.pt
 *.onnx
 *.engine
-models/
+# shipped detector weights (both < 50 MB) so a fresh clone runs out of the box
+!models/*.pt
 data/videos/

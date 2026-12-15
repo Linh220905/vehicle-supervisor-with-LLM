@@ -90,7 +90,7 @@ class CustomDetector:
                 for box in result.boxes]
 ```
 
-- Đặt file trọng số vào `models/` (thư mục này bị `.gitignore` bỏ qua), và ghi `VISION_MODEL_PATH=models/...` trong `.env`.
+- Đặt file trọng số vào `models/` (hai model mặc định đã có sẵn trong repo), và ghi `VISION_MODEL_PATH=models/...` trong `.env`.
 - Kiểm tra nhanh: `python -m vision.check_detector anh_nga_tu.jpg --out ket_qua.jpg`.
 - Nếu model nằm ở package khác: `VISION_DETECTOR_CLASS=goi_cua_nhom.module:TenLop`.
 - `label` là chuỗi tự do. Các nhãn được đếm riêng trong `classes`, ví dụ `{"car": 3, "motorcycle": 5}`, và hiển thị trên giao diện.
