@@ -1,6 +1,10 @@
 import asyncio
+import re
+import uuid
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, Request
+import cv2
+from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -8,10 +12,15 @@ from sqlalchemy.orm import Session
 from backend.app.deps import AppContext, admin_only, any_user, get_ctx, get_db, operator_or_admin
 from backend.app.errors import ApiError
 from backend.app.models import Camera, CameraRoi, Run, User
-from backend.app.schemas import CameraCreate, CameraObservation, CameraOut, CameraUpdate, RoiIn
+from backend.app.schemas import CameraCreate, CameraObservation, CameraOut, CameraUpdate, RoiIn, VideoUploadOut
 from backend.app.services.camera_service import default_rois
 
 router = APIRouter(prefix="/cameras", tags=["cameras"])
+
+VIDEO_EXTENSIONS = {".mp4", ".mov", ".avi", ".mkv", ".webm", ".m4v", ".mpg", ".mpeg", ".ts"}
+# Network camera links OpenCV/FFmpeg can open: RTSP cameras, HTTP(S) MJPEG / HLS (.m3u8) streams.
+STREAM_SCHEMES = ("rtsp://", "rtsps://", "http://", "https://")
+CHUNK = 1024 * 1024
 
 
 def _get(db: Session, camera_id: str) -> Camera:
@@ -21,9 +30,16 @@ def _get(db: Session, camera_id: str) -> Camera:
     return camera
 
 
-def _out(camera: Camera, ctx: AppContext) -> CameraOut:
+def redact_credentials(uri: str) -> str:
+    """rtsp://user:pass@host/x -> rtsp://***@host/x: camera logins are only shown to admins."""
+    return re.sub(r"^([A-Za-z][A-Za-z0-9+.-]*://)[^/@]*@", r"\1***@", uri)
+
+
+def _out(camera: Camera, ctx: AppContext, user: User) -> CameraOut:
     out = CameraOut.model_validate(camera)
     out.preview_running = ctx.camera_service.is_running(camera.id)
+    if user.role != "admin":
+        out.uri = redact_credentials(out.uri)
     return out
 
 
@@ -36,6 +52,23 @@ def _ensure_not_in_use(ctx: AppContext, db: Session, camera_id: str) -> None:
 def _check(source_type: str, uri: str) -> None:
     if source_type in ("video_file", "rtsp") and not uri:
         raise ApiError(400, "CAMERA_URI_REQUIRED", f"{source_type} cameras need a uri")
+    if source_type == "rtsp" and not uri.strip().lower().startswith(STREAM_SCHEMES):
+        raise ApiError(400, "CAMERA_URI_INVALID", "Camera link must start with rtsp://, rtsps://, http:// or https://")
+
+
+def _probe_video(path: Path) -> tuple[int, int, float | None, float | None]:
+    """(width, height, fps, duration_seconds) if OpenCV can decode a frame, else ApiError 400."""
+    cap = cv2.VideoCapture(str(path))
+    try:
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            raise ApiError(400, "VIDEO_UNREADABLE", "The server cannot decode this video (codec or file broken)")
+        fps = cap.get(cv2.CAP_PROP_FPS) or None
+        frames = cap.get(cv2.CAP_PROP_FRAME_COUNT) or None
+        duration = round(frames / fps, 2) if fps and frames else None
+        return int(frame.shape[1]), int(frame.shape[0]), round(fps, 2) if fps else None, duration
+    finally:
+        cap.release()
 
 
 def _set_rois(camera: Camera, rois: list[RoiIn] | list[dict]) -> None:
@@ -47,14 +80,17 @@ def _set_rois(camera: Camera, rois: list[RoiIn] | list[dict]) -> None:
 
 @router.get("", response_model=list[CameraOut])
 def list_cameras(
-    ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db), _: User = Depends(any_user)
+    ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db), user: User = Depends(any_user)
 ) -> list[CameraOut]:
-    return [_out(c, ctx) for c in db.scalars(select(Camera).order_by(Camera.created_at))]
+    return [_out(c, ctx, user) for c in db.scalars(select(Camera).order_by(Camera.created_at))]
 
 
 @router.post("", response_model=CameraOut, status_code=201)
 def create_camera(
-    body: CameraCreate, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db), _: User = Depends(admin_only)
+    body: CameraCreate,
+    ctx: AppContext = Depends(get_ctx),
+    db: Session = Depends(get_db),
+    user: User = Depends(admin_only),
 ) -> CameraOut:
     _check(body.source_type, body.uri)
     data = body.model_dump(exclude={"rois"})
@@ -67,14 +103,57 @@ def create_camera(
     db.add(camera)
     db.commit()
     db.refresh(camera)
-    return _out(camera, ctx)
+    return _out(camera, ctx, user)
+
+
+@router.post("/videos", response_model=VideoUploadOut, status_code=201)
+def upload_video(
+    file: UploadFile = File(..., description="Video file (mp4, mov, avi, mkv, webm, ...)"),
+    ctx: AppContext = Depends(get_ctx),
+    _: User = Depends(admin_only),
+) -> VideoUploadOut:
+    """Store a video on the server so a client can create a video_file camera without access to its disk."""
+    original = Path(file.filename or "video").name
+    extension = Path(original).suffix.lower()
+    if extension not in VIDEO_EXTENSIONS:
+        raise ApiError(400, "VIDEO_TYPE_NOT_ALLOWED", f"Allowed: {', '.join(sorted(VIDEO_EXTENSIONS))}")
+    stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", Path(original).stem).strip("._")[:60] or "video"
+    folder = Path(ctx.settings.videos_dir) / "uploads"
+    folder.mkdir(parents=True, exist_ok=True)
+    target = (folder / f"{uuid.uuid4().hex[:8]}_{stem}{extension}").resolve()
+    limit = ctx.settings.max_upload_mb * 1024 * 1024
+    size = 0
+    try:
+        with target.open("wb") as out:
+            while chunk := file.file.read(CHUNK):
+                size += len(chunk)
+                if size > limit:
+                    raise ApiError(413, "VIDEO_TOO_LARGE", f"Video is larger than {ctx.settings.max_upload_mb} MB")
+                out.write(chunk)
+        if size == 0:
+            raise ApiError(400, "VIDEO_EMPTY", "The uploaded file is empty")
+        width, height, fps, duration = _probe_video(target)
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise
+    finally:
+        file.file.close()
+    return VideoUploadOut(
+        uri=str(target),
+        filename=original,
+        size_bytes=size,
+        width=width,
+        height=height,
+        fps=fps,
+        duration_seconds=duration,
+    )
 
 
 @router.get("/{camera_id}", response_model=CameraOut)
 def get_camera(
-    camera_id: str, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db), _: User = Depends(any_user)
+    camera_id: str, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db), user: User = Depends(any_user)
 ) -> CameraOut:
-    return _out(_get(db, camera_id), ctx)
+    return _out(_get(db, camera_id), ctx, user)
 
 
 @router.patch("/{camera_id}", response_model=CameraOut)
@@ -83,7 +162,7 @@ def update_camera(
     body: CameraUpdate,
     ctx: AppContext = Depends(get_ctx),
     db: Session = Depends(get_db),
-    _: User = Depends(admin_only),
+    user: User = Depends(admin_only),
 ) -> CameraOut:
     camera = _get(db, camera_id)
     for key, value in body.model_dump(exclude_unset=True, exclude={"rois"}).items():
@@ -98,7 +177,7 @@ def update_camera(
     db.refresh(camera)
     if ctx.camera_service.is_running(camera.id):  # apply new ROIs/settings to the running preview
         ctx.camera_service.start(camera)
-    return _out(camera, ctx)
+    return _out(camera, ctx, user)
 
 
 @router.delete("/{camera_id}", status_code=204)
@@ -117,13 +196,13 @@ def start_preview(
     camera_id: str,
     ctx: AppContext = Depends(get_ctx),
     db: Session = Depends(get_db),
-    _: User = Depends(operator_or_admin),
+    user: User = Depends(operator_or_admin),
 ) -> CameraOut:
     camera = _get(db, camera_id)
     if camera.source_type == "sumo_screenshot":
         raise ApiError(400, "PREVIEW_UNAVAILABLE", "sumo_screenshot cameras only produce frames during a GUI run")
     ctx.camera_service.start(camera)
-    return _out(camera, ctx)
+    return _out(camera, ctx, user)
 
 
 @router.post("/{camera_id}/preview/stop", response_model=CameraOut)
@@ -131,12 +210,12 @@ def stop_preview(
     camera_id: str,
     ctx: AppContext = Depends(get_ctx),
     db: Session = Depends(get_db),
-    _: User = Depends(operator_or_admin),
+    user: User = Depends(operator_or_admin),
 ) -> CameraOut:
     camera = _get(db, camera_id)
     _ensure_not_in_use(ctx, db, camera_id)
     ctx.camera_service.stop(camera_id)
-    return _out(camera, ctx)
+    return _out(camera, ctx, user)
 
 
 @router.get("/{camera_id}/observation", response_model=CameraObservation)

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { del, errorMessage, get, patch, post } from "../api/client";
-import type { CameraCreate, CameraObservationOut, CameraOut, RoiIn, ScenarioOut } from "../api/types";
+import { del, errorMessage, get, patch, post, upload } from "../api/client";
+import type { CameraCreate, CameraObservationOut, CameraOut, RoiIn, ScenarioOut, VideoUploadOut } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import CameraStream from "../components/CameraStream";
 import RoiEditor from "../components/RoiEditor";
@@ -10,9 +10,45 @@ import { Card, Empty, ErrorText, Field } from "../components/ui";
 const SOURCE_LABEL: Record<CameraCreate["source_type"], string> = {
   mock: "Camera giả lập (demo)",
   video_file: "File video",
-  rtsp: "Camera IP (RTSP)",
+  rtsp: "Camera mạng (RTSP / HTTP / HLS)",
   sumo_screenshot: "Ảnh chụp SUMO-GUI",
 };
+
+const VIDEO_ACCEPT = ".mp4,.mov,.avi,.mkv,.webm,.m4v,.mpg,.mpeg,.ts,video/*";
+
+/** Pick a video on THIS computer and store it on the server; fills the camera's uri with the server path. */
+function VideoUpload({ onUploaded }: { onUploaded: (uri: string) => void }) {
+  const [progress, setProgress] = useState<number | null>(null);
+  const [done, setDone] = useState<VideoUploadOut | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const send = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null); setDone(null); setProgress(0);
+    try {
+      const result = await upload<VideoUploadOut>("/cameras/videos", file, setProgress);
+      setDone(result);
+      onUploaded(result.uri);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setProgress(null);
+    }
+  };
+  return (
+    <div className="space-y-1">
+      <input type="file" accept={VIDEO_ACCEPT} aria-label="Chọn video để tải lên" disabled={progress !== null}
+        onChange={(e) => send(e.target.files?.[0])} className="block text-sm" />
+      {progress !== null && <div className="text-xs">Đang tải lên… {Math.round(progress * 100)}%</div>}
+      {done && (
+        <div className="text-xs">
+          Đã tải lên <b>{done.filename}</b> · {done.width}×{done.height}
+          {done.duration_seconds ? ` · ${Math.round(done.duration_seconds)} s` : ""}
+        </div>
+      )}
+      <ErrorText error={error} />
+    </div>
+  );
+}
 
 function NewCameraForm({ onDone }: { onDone: () => void }) {
   const [form, setForm] = useState<CameraCreate>({
@@ -21,7 +57,6 @@ function NewCameraForm({ onDone }: { onDone: () => void }) {
   const create = useMutation({ mutationFn: (body: CameraCreate) => post<CameraOut>("/cameras", body), onSuccess: onDone });
   const set = <K extends keyof CameraCreate>(k: K, v: CameraCreate[K]) => setForm((f) => ({ ...f, [k]: v }));
   const submit = (e: FormEvent) => { e.preventDefault(); create.mutate(form); };
-  const needsUri = form.source_type === "video_file" || form.source_type === "rtsp";
   return (
     <form onSubmit={submit} className="grid gap-3 md:grid-cols-4">
       <Field label="Tên"><input className="input" value={form.name} onChange={(e) => set("name", e.target.value)} required /></Field>
@@ -40,10 +75,26 @@ function NewCameraForm({ onDone }: { onDone: () => void }) {
           <option value="mock">mock</option><option value="custom">custom (model đã train)</option>
         </select>
       </Field>
-      {(needsUri || form.source_type === "sumo_screenshot") && (
-        <Field label={form.source_type === "video_file" ? "Đường dẫn file video (trên máy chủ)" : form.source_type === "rtsp" ? "URL RTSP" : "SUMO view id"}>
-          <input className="input" value={form.uri} onChange={(e) => set("uri", e.target.value)} required={needsUri}
-            placeholder={form.source_type === "rtsp" ? "rtsp://user:pass@ip:554/stream" : form.source_type === "sumo_screenshot" ? "View #0" : "data/videos/junction.mp4"} />
+      {form.source_type === "video_file" && (
+        <>
+          <Field label="Tải video từ máy này lên máy chủ">
+            <VideoUpload onUploaded={(uri) => set("uri", uri)} />
+          </Field>
+          <Field label="hoặc đường dẫn file video có sẵn trên máy chủ" hint="Tự điền sau khi tải lên">
+            <input className="input" value={form.uri} onChange={(e) => set("uri", e.target.value)} required
+              placeholder="data/videos/junction.mp4" />
+          </Field>
+        </>
+      )}
+      {form.source_type === "rtsp" && (
+        <Field label="Link camera" hint="RTSP của camera IP, luồng MJPEG qua HTTP, hoặc HLS (.m3u8)">
+          <input className="input" value={form.uri} onChange={(e) => set("uri", e.target.value)} required
+            placeholder="rtsp://user:pass@192.168.1.10:554/stream1" />
+        </Field>
+      )}
+      {form.source_type === "sumo_screenshot" && (
+        <Field label="SUMO view id">
+          <input className="input" value={form.uri} onChange={(e) => set("uri", e.target.value)} placeholder="View #0" />
         </Field>
       )}
       <Field label="FPS xử lý"><input className="input" type="number" min={0.5} max={30} step={0.5} value={form.target_fps} onChange={(e) => set("target_fps", Number(e.target.value))} /></Field>

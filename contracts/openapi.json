@@ -503,6 +503,48 @@
         }
       }
     },
+    "/api/cameras/videos": {
+      "post": {
+        "tags": [
+          "cameras"
+        ],
+        "summary": "Upload Video",
+        "description": "Store a video on the server so a client can create a video_file camera without access to its disk.",
+        "operationId": "upload_video_api_cameras_videos_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_video_api_cameras_videos_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoUploadOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/cameras/{camera_id}": {
       "get": {
         "tags": [
@@ -1842,6 +1884,22 @@
           "position"
         ],
         "title": "AccidentIn"
+      },
+      "Body_upload_video_api_cameras_videos_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Video file (mp4, mov, avi, mkv, webm, ...)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_video_api_cameras_videos_post"
       },
       "CameraCreate": {
         "properties": {
@@ -4182,6 +4240,64 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VideoUploadOut": {
+        "properties": {
+          "uri": {
+            "type": "string",
+            "title": "Uri",
+            "description": "Server path of the stored file"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename",
+            "description": "Original file name sent by the client"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fps"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uri",
+          "filename",
+          "size_bytes",
+          "width",
+          "height"
+        ],
+        "title": "VideoUploadOut",
+        "description": "A video stored on the server by POST /api/cameras/videos; use `uri` for a video_file camera."
       }
     }
   }

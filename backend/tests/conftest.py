@@ -53,6 +53,7 @@ def settings(tmp_path, scenarios_dir):
         mock_step_seconds=0.002,
         frontend_dist=str(tmp_path / "no_dist"),
         scenarios_dir=str(scenarios_dir),
+        videos_dir=str(tmp_path / "videos"),
         cors_origins=["http://localhost:5173"],
     )
 

@@ -171,6 +171,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cameras/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Video
+         * @description Store a video on the server so a client can create a video_file camera without access to its disk.
+         */
+        post: operations["upload_video_api_cameras_videos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cameras/{camera_id}": {
         parameters: {
             query?: never;
@@ -565,6 +585,15 @@ export interface components {
              * @default 60
              */
             duration: number;
+        };
+        /** Body_upload_video_api_cameras_videos_post */
+        Body_upload_video_api_cameras_videos_post: {
+            /**
+             * File
+             * Format: binary
+             * @description Video file (mp4, mov, avi, mkv, webm, ...)
+             */
+            file: string;
         };
         /** CameraCreate */
         CameraCreate: {
@@ -1417,6 +1446,32 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * VideoUploadOut
+         * @description A video stored on the server by POST /api/cameras/videos; use `uri` for a video_file camera.
+         */
+        VideoUploadOut: {
+            /**
+             * Uri
+             * @description Server path of the stored file
+             */
+            uri: string;
+            /**
+             * Filename
+             * @description Original file name sent by the client
+             */
+            filename: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Fps */
+            fps?: number | null;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -1806,6 +1861,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CameraOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_video_api_cameras_videos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_video_api_cameras_videos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoUploadOut"];
                 };
             };
             /** @description Validation Error */
