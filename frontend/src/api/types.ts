@@ -17,6 +17,7 @@ export type LLMProfileUpdate = S["LLMProfileUpdate"];
 export type LLMTestResult = S["LLMTestResult"];
 export type CameraOut = S["CameraOut"];
 export type CameraCreate = S["CameraCreate"];
+export type VideoUploadOut = S["VideoUploadOut"];
 export type CameraUpdate = S["CameraUpdate"];
 export type RoiIn = S["RoiIn"];
 export type CameraObservationOut = S["CameraObservation"];

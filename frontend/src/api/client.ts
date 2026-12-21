@@ -61,6 +61,29 @@ export const post = <T>(path: string, body?: unknown) => api<T>("POST", path, bo
 export const patch = <T>(path: string, body: unknown) => api<T>("PATCH", path, body);
 export const del = <T>(path: string) => api<T>("DELETE", path);
 
+/** multipart/form-data upload with upload progress (fetch has none), e.g. a video for a camera. */
+export function upload<T>(path: string, file: File, onProgress?: (fraction: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api${path}`);
+    const token = getToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
+    xhr.onerror = () => reject(new ApiError(0, "NETWORK_ERROR", "Mất kết nối khi tải lên"));
+    xhr.onload = () => {
+      let data: { error?: { code?: string; message?: string; details?: Record<string, unknown> } } | undefined;
+      try { data = xhr.responseText ? JSON.parse(xhr.responseText) : undefined; } catch { data = undefined; }
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(data as T);
+      if (xhr.status === 401 && onUnauthorized) onUnauthorized();
+      const err = data?.error ?? {};
+      reject(new ApiError(xhr.status, err.code ?? "HTTP_ERROR", err.message ?? xhr.statusText, err.details));
+    };
+    const form = new FormData();
+    form.append("file", file);
+    xhr.send(form);
+  });
+}
+
 /** URL usable by <img>/<a> (they cannot send headers, so the token goes in the query string). */
 export function authUrl(path: string, params: Record<string, string> = {}): string {
   const query = new URLSearchParams({ ...params, token: getToken() ?? "" });

@@ -47,16 +47,21 @@ def annotate(
     observation: dict,
     to_frame: np.ndarray | None = None,
     line_counter: LineCounter | None = None,
+    in_roi: list[bool] | None = None,
 ) -> np.ndarray:
     """Draw ROIs (with count / occupancy), counting lines (with their count) and detection boxes.
-    to_frame: homography reference -> this frame (stabilised cameras), ROIs and lines are drawn through it."""
+    to_frame: homography reference -> this frame (stabilised cameras), ROIs and lines are drawn through it.
+    in_roi: per detection, whether it is counted in an ROI. Counted boxes are red; the others (parked on the
+    pavement, outside every ROI) thin grey, so the picture shows what is actually counted. None: all red."""
     out = frame.copy()
     h, w = out.shape[:2]
     font = cv2.FONT_HERSHEY_SIMPLEX
     k = max(1.0, w / 640)  # sizes below are for a 640 px wide frame; scale up for HD cameras
     line = max(1, round(k))
-    for det in detections:
-        cv2.rectangle(out, (int(det.x1), int(det.y1)), (int(det.x2), int(det.y2)), (0, 0, 255), line)
+    for i, det in enumerate(detections):
+        counted = in_roi is None or in_roi[i]
+        color, thickness = ((0, 0, 255), line) if counted else ((160, 160, 160), max(1, line // 2))
+        cv2.rectangle(out, (int(det.x1), int(det.y1)), (int(det.x2), int(det.y2)), color, thickness)
     for movement_id, polygon in counter.polygons(w, h):
         ring = list(polygon.exterior.coords)
         cx, cy = polygon.representative_point().coords[0]
@@ -187,7 +192,9 @@ class CameraPipeline:
                     movement_id, {"vehicle_count": 0, "occupancy_est": 0.0, "classes": {}}
                 )
                 entry.update(flow)
-        annotated = annotate(frame, self.counter, detections, observation, to_frame, self.line_counter)
+        assigned = {id(d) for group in self.counter.assign(counted, w, h) for d in group}
+        in_roi = [id(d) in assigned for d in counted]  # counted[i] is detections[i], warped when stabilised
+        annotated = annotate(frame, self.counter, detections, observation, to_frame, self.line_counter, in_roi)
         raw_ok, raw = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
         ann_ok, ann = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 80])
         with self._lock:

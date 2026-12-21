@@ -158,6 +158,18 @@ class CameraOut(ORM, CameraBase):
     preview_running: bool = False
 
 
+class VideoUploadOut(BaseModel):
+    """A video stored on the server by POST /api/cameras/videos; use `uri` for a video_file camera."""
+
+    uri: str = Field(description="Server path of the stored file")
+    filename: str = Field(description="Original file name sent by the client")
+    size_bytes: int
+    width: int
+    height: int
+    fps: float | None = None
+    duration_seconds: float | None = None
+
+
 class CameraObservation(BaseModel):
     camera_id: str | None = None
     captured_at: str | None = None

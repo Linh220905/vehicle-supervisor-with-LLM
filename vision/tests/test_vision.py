@@ -21,6 +21,33 @@ def square(movement, x1, y1, x2, y2):
     return RoiConfig(movement, [(x1, y1), (x2, y1), (x2, y2), (x1, y2)])
 
 
+class FixedDetector:
+    def __init__(self, detections):
+        self.detections = detections
+
+    def detect(self, frame):
+        return list(self.detections)
+
+
+def test_annotation_greys_out_boxes_outside_every_roi():
+    """A vehicle parked outside the ROIs is drawn but must not look counted (red = counted, grey = ignored)."""
+    inside, outside = Detection(20, 80, 80, 160, "car"), Detection(260, 80, 320, 160, "motorcycle")
+    config = CameraConfig("cam_a", "mock", "4way", rois=[square("E0--s", 0, 0, 0.5, 1)], detector="mock")
+    pipe = CameraPipeline(config, detector=FixedDetector([inside, outside]), source=object())
+    observation = pipe.process(np.zeros((200, 400, 3), np.uint8))
+    assert observation["movements"]["E0--s"]["vehicle_count"] == 1
+    assert observation["total_detections"] == 2
+    image = cv2.imdecode(np.frombuffer(pipe.latest_jpeg(), np.uint8), cv2.IMREAD_COLOR).astype(int)
+
+    def edge(x):  # brightest pixel around a 1 px box edge (JPEG blurs it)
+        return image[118:123, x - 2 : x + 3].reshape(-1, 3).max(axis=0)
+
+    b, g, r = edge(20)  # left edge of the counted box: red
+    assert r > 120 and r - max(b, g) > 80
+    b, g, r = edge(260)  # left edge of the ignored box: grey
+    assert r > 60 and abs(r - g) < 40 and abs(r - b) < 40
+
+
 def test_counter_assigns_by_anchor_and_estimates_occupancy():
     counter = LaneCounter([square("E0--s", 0, 0, 0.5, 1), square("E0--l", 0.5, 0, 1, 1)], anchor="bottom_center")
     dets = [

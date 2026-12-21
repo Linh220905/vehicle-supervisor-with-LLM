@@ -45,6 +45,9 @@ class Settings:
     mock_step_seconds: float = field(default_factory=lambda: float(_env("MOCK_STEP_SECONDS", "0.5")))
     frontend_dist: str = field(default_factory=lambda: _env("FRONTEND_DIST", str(REPO_ROOT / "frontend" / "dist")))
     scenarios_dir: str = field(default_factory=lambda: _env("SCENARIOS_DIR", str(REPO_ROOT / "scenarios")))
+    # Videos uploaded from the Cameras page (POST /api/cameras/videos) are stored here, on the server.
+    videos_dir: str = field(default_factory=lambda: _env("VIDEOS_DIR", str(REPO_ROOT / "data" / "videos")))
+    max_upload_mb: int = field(default_factory=lambda: int(_env("MAX_UPLOAD_MB", "2048")))
 
     def __post_init__(self) -> None:
         if self.sim_mode not in ("mock", "real"):
