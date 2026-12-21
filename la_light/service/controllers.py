@@ -176,7 +176,8 @@ class LLMController(Controller):
         api_calls += self.agent.last_run_stats["api_calls"]
         tool_calls += self.agent.last_run_stats["tool_calls"]
         parsed = parse_agent_response(response)
-        if not parsed["has_valid_decision"] or not 0 <= parsed["phase_id"] < ctx.phase_num:
+        first_api_error = next((call["error"] for call in api_calls if "error" in call), None)
+        if first_api_error is None and (not parsed["has_valid_decision"] or not 0 <= parsed["phase_id"] < ctx.phase_num):
             response = self.agent.run(PromptManager.get_error_handling_prompt(), reset_history=False, allow_tools=False)
             api_calls += self.agent.last_run_stats["api_calls"]
             tool_calls += self.agent.last_run_stats["tool_calls"]
@@ -184,8 +185,8 @@ class LLMController(Controller):
 
         recommendation = self.adapter.get_phase_recommendation()["recommendation"]
         mp_phase_id = parse_phase_id(recommendation.get("recommended_phase"))
-        api_error = next((call["error"] for call in api_calls if "error" in call), None)
-        if parsed["has_valid_decision"] and 0 <= parsed["phase_id"] < ctx.phase_num:
+        api_error = first_api_error or next((call["error"] for call in api_calls if "error" in call), None)
+        if api_error is None and parsed["has_valid_decision"] and 0 <= parsed["phase_id"] < ctx.phase_num:
             phase_id, source, explanation = parsed["phase_id"], "llm", str(parsed["explanation"])
         else:
             if self.observation_source == "camera":
@@ -230,6 +231,7 @@ def _openai_client(settings: LLMSettings) -> Any:
         api_key=settings.api_key,
         base_url=settings.base_url,
         timeout=settings.timeout_seconds,
+        max_retries=0,
         http_client=httpx.Client(proxy=settings.proxy, trust_env=False),
     )
 

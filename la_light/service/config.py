@@ -22,7 +22,7 @@ class LLMSettings:
     max_tool_rounds: int = 2
     extra_body: dict = field(default_factory=dict)
     proxy: str | None = None
-    timeout_seconds: float = 60.0
+    timeout_seconds: float = 10.0
 
 
 @dataclass
