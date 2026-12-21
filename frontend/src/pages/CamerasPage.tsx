@@ -8,15 +8,17 @@ import RoiEditor from "../components/RoiEditor";
 import { Card, Empty, ErrorText, Field } from "../components/ui";
 
 const SOURCE_LABEL: Record<CameraCreate["source_type"], string> = {
-  mock: "Camera giả lập (demo)",
   video_file: "File video",
   rtsp: "Camera IP (RTSP)",
   sumo_screenshot: "Ảnh chụp SUMO-GUI",
+  mock: "Camera giả lập",
 };
+
+const VISIBLE_SOURCES: CameraCreate["source_type"][] = ["rtsp", "video_file", "sumo_screenshot"];
 
 function NewCameraForm({ onDone }: { onDone: () => void }) {
   const [form, setForm] = useState<CameraCreate>({
-    name: "", source_type: "mock", uri: "", scenario: "4way", detector: "mock", detector_options: {}, target_fps: 5, confidence: 0.35, anchor: "bottom_center",
+    name: "", source_type: "rtsp", uri: "", scenario: "4way", detector: "custom", detector_options: {}, target_fps: 10, confidence: 0.35, anchor: "bottom_center",
   });
   const create = useMutation({ mutationFn: (body: CameraCreate) => post<CameraOut>("/cameras", body), onSuccess: onDone });
   const set = <K extends keyof CameraCreate>(k: K, v: CameraCreate[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -27,7 +29,7 @@ function NewCameraForm({ onDone }: { onDone: () => void }) {
       <Field label="Tên"><input className="input" value={form.name} onChange={(e) => set("name", e.target.value)} required /></Field>
       <Field label="Nguồn">
         <select className="input" value={form.source_type} onChange={(e) => set("source_type", e.target.value as CameraCreate["source_type"])}>
-          {Object.entries(SOURCE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          {VISIBLE_SOURCES.map((v) => <option key={v} value={v}>{SOURCE_LABEL[v]}</option>)}
         </select>
       </Field>
       <Field label="Nút giao (để gắn ROI)">
@@ -35,10 +37,8 @@ function NewCameraForm({ onDone }: { onDone: () => void }) {
           <option value="4way">4way</option><option value="3way">3way</option>
         </select>
       </Field>
-      <Field label="Bộ nhận diện xe" hint={form.detector === "custom" ? "Model của bạn: vision/custom_detector.py" : "mock chỉ nhận diện xe của camera giả lập"}>
-        <select className="input" value={form.detector} onChange={(e) => set("detector", e.target.value as CameraCreate["detector"])}>
-          <option value="mock">mock</option><option value="custom">custom (model đã train)</option>
-        </select>
+      <Field label="Bộ nhận diện xe" hint="Model YOLO của nhóm: vision/custom_detector.py">
+        <input className="input bg-slate-50" value="custom (YOLO)" readOnly />
       </Field>
       {(needsUri || form.source_type === "sumo_screenshot") && (
         <Field label={form.source_type === "video_file" ? "Đường dẫn file video (trên máy chủ)" : form.source_type === "rtsp" ? "URL RTSP" : "SUMO view id"}>
@@ -55,7 +55,6 @@ function NewCameraForm({ onDone }: { onDone: () => void }) {
       </Field>
       <div className="flex items-end gap-3 md:col-span-4">
         <button className="btn-primary" disabled={create.isPending}>Thêm camera</button>
-        {form.source_type === "mock" && <span className="text-xs text-black">ROI mặc định được tạo sẵn cho camera giả lập.</span>}
         <ErrorText error={create.error ? errorMessage(create.error) : null} />
       </div>
     </form>
@@ -171,7 +170,7 @@ export default function CamerasPage() {
       {cameras.data?.length ? (
         cameras.data.map((camera) => <CameraDetail key={camera.id} camera={camera} movements={movementsOf(camera.scenario)} />)
       ) : (
-        <Card><Empty>Chưa có camera. {can("admin") ? "Thêm “Camera giả lập” để thử ngay." : ""}</Empty></Card>
+        <Card><Empty>Chưa có camera. {can("admin") ? "Bấm “Thêm camera” để kết nối camera RTSP hoặc file video." : ""}</Empty></Card>
       )}
     </div>
   );

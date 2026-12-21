@@ -40,7 +40,7 @@ export default function ComparePage() {
                       <span className="font-medium">{CONTROLLER_LABEL[r.controller]}</span> · {r.scenario} · {OBS_LABEL[r.observation_source]}{" "}
                       <StatusBadge status={r.status} />
                       <span className="block text-xs text-black">
-                        {r.id} · {r.event_config.split("/").pop()} · {formatDate(r.created_at)} {r.sim_mode === "mock" ? "· mock" : ""}
+                        {r.id} · {r.event_config.split("/").pop()} · {formatDate(r.created_at)}
                       </span>
                     </span>
                   </label>
@@ -84,7 +84,7 @@ export default function ComparePage() {
                   <tbody>
                     {rows.map((r) => (
                       <tr key={r.run_id}>
-                        <td className="font-mono text-xs">{r.run_id}{r.sim_mode === "mock" && <span className="ml-1 text-black">mock</span>}</td>
+                        <td className="font-mono text-xs">{r.run_id}</td>
                         <td>{CONTROLLER_LABEL[r.controller as keyof typeof CONTROLLER_LABEL] ?? r.controller}</td>
                         <td>{r.steps}</td>
                         <td>{r.vehicles ?? "–"}</td>

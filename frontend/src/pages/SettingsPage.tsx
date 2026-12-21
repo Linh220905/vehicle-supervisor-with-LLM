@@ -131,7 +131,7 @@ export default function SettingsPage() {
             </tbody>
           </table>
         ) : (
-          <Empty>Chưa có cấu hình LLM. Ở chế độ mock vẫn chạy được bộ điều khiển LLM giả lập.</Empty>
+          <Empty>Chưa có cấu hình LLM. Quản trị viên cần thêm cấu hình để chạy bộ điều khiển LLM.</Empty>
         )}
       </Card>
     </div>

@@ -49,7 +49,6 @@ export default function RunDetailPage() {
           </h1>
           <p className="text-sm text-black">
             {r.scenario} · {r.event_config} · {CONTROLLER_LABEL[r.controller]} · {OBS_LABEL[r.observation_source]}
-            {r.sim_mode === "mock" && <span className="ml-2 text-black">(mock)</span>}
           </p>
           <p className="text-xs text-black">Tạo {formatDate(r.created_at)} · Kết thúc {formatDate(r.finished_at)}</p>
         </div>
@@ -61,7 +60,7 @@ export default function RunDetailPage() {
       </div>
       {r.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-black">{r.error}</p>}
 
-      <Card title={metrics.mock ? "Chỉ số (dữ liệu giả lập – chế độ mock)" : "Chỉ số giao thông (tripinfo)"}>
+      <Card title="Chỉ số giao thông (tripinfo)">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
           <Stat label="Thời gian mô phỏng" value={formatSimTime(r.final_sim_time)} />
           <Stat label="Số bước" value={r.steps} />
