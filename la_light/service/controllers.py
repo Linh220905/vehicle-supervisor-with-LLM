@@ -177,7 +177,9 @@ class LLMController(Controller):
         tool_calls += self.agent.last_run_stats["tool_calls"]
         parsed = parse_agent_response(response)
         first_api_error = next((call["error"] for call in api_calls if "error" in call), None)
-        if first_api_error is None and (not parsed["has_valid_decision"] or not 0 <= parsed["phase_id"] < ctx.phase_num):
+        if first_api_error is None and (
+            not parsed["has_valid_decision"] or not 0 <= parsed["phase_id"] < ctx.phase_num
+        ):
             response = self.agent.run(PromptManager.get_error_handling_prompt(), reset_history=False, allow_tools=False)
             api_calls += self.agent.last_run_stats["api_calls"]
             tool_calls += self.agent.last_run_stats["tool_calls"]

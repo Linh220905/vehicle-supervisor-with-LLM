@@ -34,7 +34,10 @@ def test_supervisor_permissions(client, admin, make_user):
     # Can pause, resume, stop, and clear an override on an active run, but cannot create an override.
     run = client.post("/api/runs", json=RUN, headers=admin).json()
     wait_for_status(client, admin, run["id"], ("running",))
-    assert client.post(f"/api/runs/{run['id']}/override", json={"phase_id": 1, "hold_steps": 5}, headers=sup).status_code == 403
+    assert (
+        client.post(f"/api/runs/{run['id']}/override", json={"phase_id": 1, "hold_steps": 5}, headers=sup).status_code
+        == 403
+    )
     assert client.post(f"/api/runs/{run['id']}/pause", headers=sup).status_code == 200
     assert client.post(f"/api/runs/{run['id']}/resume", headers=sup).status_code == 200
     assert client.delete(f"/api/runs/{run['id']}/override", headers=sup).status_code == 200

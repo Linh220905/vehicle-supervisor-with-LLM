@@ -30,12 +30,20 @@ def _make_frame(
     frame = np.clip(frame, 0, 255).astype(np.uint8)
     # Lightbar sits inside the top 35% of the ambulance box (y: 12..24)
     if red_bar:
-        color = (int(20 * (1 - bar_strength)), int(20 * (1 - bar_strength)), int(250 * bar_strength + 180 * (1 - bar_strength)))
+        color = (
+            int(20 * (1 - bar_strength)),
+            int(20 * (1 - bar_strength)),
+            int(250 * bar_strength + 180 * (1 - bar_strength)),
+        )
         frame[12:24, 18:36] = np.clip(
             frame[12:24, 18:36].astype(np.int16) * (1 - bar_strength) + np.array(color) * bar_strength, 0, 255
         ).astype(np.uint8)
     if blue_bar:
-        color = (int(250 * bar_strength + 180 * (1 - bar_strength)), int(40 * (1 - bar_strength)), int(20 * (1 - bar_strength)))
+        color = (
+            int(250 * bar_strength + 180 * (1 - bar_strength)),
+            int(40 * (1 - bar_strength)),
+            int(20 * (1 - bar_strength)),
+        )
         frame[12:24, 44:62] = np.clip(
             frame[12:24, 44:62].astype(np.int16) * (1 - bar_strength) + np.array(color) * bar_strength, 0, 255
         ).astype(np.uint8)
@@ -64,7 +72,11 @@ def build_benchmark_clips(seed: int = 42) -> list[tuple[str, bool, list[np.ndarr
             False,
             [_make_frame(rng, base_rgb=(210 + i * 2, 210 + i * 2, 210 + i * 2), noise=6) for i in range(n)],
         ),
-        ("normal_static_red_stripe", False, [_make_frame(rng, red_bar=True, bar_strength=0.9, noise=6) for _ in range(n)]),
+        (
+            "normal_static_red_stripe",
+            False,
+            [_make_frame(rng, red_bar=True, bar_strength=0.9, noise=6) for _ in range(n)],
+        ),
         (
             "normal_static_red_and_blue",
             False,
