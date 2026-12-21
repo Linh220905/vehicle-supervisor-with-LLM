@@ -11,11 +11,16 @@ const NAV: { to: string; label: string; roles?: Role[] }[] = [
   { to: "/compare", label: "So sánh" },
   { to: "/cameras", label: "Camera" },
   { to: "/scenarios", label: "Kịch bản" },
-  { to: "/settings", label: "Cấu hình LLM", roles: ["admin", "operator"] },
+  { to: "/settings", label: "Cấu hình LLM", roles: ["admin", "supervisor", "operator"] },
   { to: "/users", label: "Người dùng", roles: ["admin"] },
 ];
 
-const ROLE_LABEL: Record<Role, string> = { admin: "Quản trị", operator: "Vận hành", viewer: "Người xem" };
+const ROLE_LABEL: Record<Role, string> = {
+  admin: "Quản trị",
+  supervisor: "Giám sát viên",
+  operator: "Điều hành viên",
+  viewer: "Người xem",
+};
 
 export default function Layout() {
   const { user, logout, can } = useAuth();
@@ -42,7 +47,7 @@ export default function Layout() {
         <div className="border-t border-slate-200 px-4 py-3 text-xs">
           {health.data && (
             <div className="mb-2">
-              Chế độ: <b>{health.data.sim_mode === "mock" ? "mô phỏng giả (mock)" : "SUMO thật"}</b>
+              Hệ thống: <b>{health.data.sim_mode === "real" ? "SUMO thật" : "Mô phỏng"}</b>
             </div>
           )}
           <div className="font-semibold">{user?.username}</div>

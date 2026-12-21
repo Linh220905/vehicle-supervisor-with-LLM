@@ -67,4 +67,5 @@ def require_roles(*roles: str) -> Callable[..., User]:
 
 admin_only = require_roles("admin")
 operator_or_admin = require_roles("admin", "operator")
+control_or_admin = require_roles("admin", "supervisor", "operator")
 any_user = current_user

@@ -103,9 +103,9 @@ export default function DashboardPage() {
           </Card>
         </div>
         <div className="space-y-4">
-          {can("admin", "operator") && runId && (
+          {can("admin", "supervisor", "operator") && runId && (
             <Card title="Điều khiển">
-              <RunControls runId={runId} status={live.status} staticInfo={staticInfo} />
+              <RunControls runId={runId} status={live.status} staticInfo={staticInfo} canOverride={can("admin", "operator")} />
             </Card>
           )}
           <Card title="Cảnh báo">

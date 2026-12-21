@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.deps import AppContext, admin_only, get_ctx, get_db, operator_or_admin
+from backend.app.deps import AppContext, admin_only, control_or_admin, get_ctx, get_db
 from backend.app.errors import ApiError
 from backend.app.models import LLMProfile, User
 from backend.app.schemas import LLMProfileCreate, LLMProfileOut, LLMProfileUpdate, LLMTestResult
@@ -21,8 +21,8 @@ def _get(db: Session, profile_id: str) -> LLMProfile:
 
 
 @router.get("", response_model=list[LLMProfileOut])
-def list_profiles(db: Session = Depends(get_db), _: User = Depends(operator_or_admin)) -> list[LLMProfile]:
-    """Operators can list profiles (to pick one for a run); only admins can change them."""
+def list_profiles(db: Session = Depends(get_db), _: User = Depends(control_or_admin)) -> list[LLMProfile]:
+    """Supervisors and operators can list profiles; only admins can change them."""
     return list(db.scalars(select(LLMProfile).order_by(LLMProfile.created_at)))
 
 

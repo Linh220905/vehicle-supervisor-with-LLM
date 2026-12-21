@@ -6,7 +6,7 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.app.deps import AppContext, any_user, get_ctx, get_db, operator_or_admin
+from backend.app.deps import AppContext, any_user, control_or_admin, get_ctx, get_db, operator_or_admin
 from backend.app.errors import ApiError
 from backend.app.models import OverrideLog, Run, RunStep, User
 from backend.app.schemas import (
@@ -146,21 +146,21 @@ def _control(run_id: str, action: str, ctx: AppContext, db: Session) -> Run:
 
 @router.post("/{run_id}/pause", response_model=RunOut)
 def pause_run(
-    run_id: str, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db), _: User = Depends(operator_or_admin)
+    run_id: str, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db), _: User = Depends(control_or_admin)
 ) -> Run:
     return _control(run_id, "pause", ctx, db)
 
 
 @router.post("/{run_id}/resume", response_model=RunOut)
 def resume_run(
-    run_id: str, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db), _: User = Depends(operator_or_admin)
+    run_id: str, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db), _: User = Depends(control_or_admin)
 ) -> Run:
     return _control(run_id, "resume", ctx, db)
 
 
 @router.post("/{run_id}/stop", response_model=RunOut)
 def stop_run(
-    run_id: str, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db), _: User = Depends(operator_or_admin)
+    run_id: str, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db), _: User = Depends(control_or_admin)
 ) -> Run:
     return _control(run_id, "stop", ctx, db)
 
@@ -187,7 +187,7 @@ def clear_override(
     run_id: str,
     ctx: AppContext = Depends(get_ctx),
     db: Session = Depends(get_db),
-    user: User = Depends(operator_or_admin),
+    user: User = Depends(control_or_admin),
 ) -> OverrideLog:
     _get(db, run_id)
     ctx.run_manager.clear_override(run_id)

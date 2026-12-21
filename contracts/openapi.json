@@ -252,7 +252,7 @@
           "llm-profiles"
         ],
         "summary": "List Profiles",
-        "description": "Operators can list profiles (to pick one for a run); only admins can change them.",
+        "description": "Supervisors and operators can list profiles; only admins can change them.",
         "operationId": "list_profiles_api_llm_profiles_get",
         "responses": {
           "200": {
@@ -4044,6 +4044,7 @@
             "type": "string",
             "enum": [
               "admin",
+              "supervisor",
               "operator",
               "viewer"
             ],
@@ -4072,6 +4073,7 @@
             "type": "string",
             "enum": [
               "admin",
+              "supervisor",
               "operator",
               "viewer"
             ],
@@ -4118,6 +4120,7 @@
                 "type": "string",
                 "enum": [
                   "admin",
+                  "supervisor",
                   "operator",
                   "viewer"
                 ]

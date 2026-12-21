@@ -4,10 +4,11 @@ import type { RunStatic, RunStatus } from "../api/types";
 import { movementLabel } from "../utils/format";
 import { ErrorText } from "./ui";
 
-export default function RunControls({ runId, status, staticInfo }: {
+export default function RunControls({ runId, status, staticInfo, canOverride = true }: {
   runId: string;
   status: RunStatus | null;
   staticInfo: RunStatic | null;
+  canOverride?: boolean;
 }) {
   const [phase, setPhase] = useState(0);
   const [hold, setHold] = useState(3);
@@ -63,10 +64,12 @@ export default function RunControls({ runId, status, staticInfo }: {
               onChange={(e) => setHold(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} title="Số bước giữ" />
           </div>
           <div className="mt-2 flex gap-2">
-            <button className="btn-danger" disabled={busy || !active}
-              onClick={() => act(() => post(`/runs/${runId}/override`, { phase_id: phase, hold_steps: hold }), `Đã ép pha ${phase} trong ${hold} bước`)}>
-              Ép pha
-            </button>
+            {canOverride && (
+              <button className="btn-danger" disabled={busy || !active}
+                onClick={() => act(() => post(`/runs/${runId}/override`, { phase_id: phase, hold_steps: hold }), `Đã ép pha ${phase} trong ${hold} bước`)}>
+                Ép pha
+              </button>
+            )}
             <button className="btn-secondary" disabled={busy || !active}
               onClick={() => act(() => del(`/runs/${runId}/override`), "Đã hủy can thiệp")}>
               Hủy can thiệp

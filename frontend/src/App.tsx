@@ -36,7 +36,7 @@ export default function App() {
         <Route path="compare" element={<ComparePage />} />
         <Route path="cameras" element={<CamerasPage />} />
         <Route path="scenarios" element={<ScenariosPage />} />
-        <Route path="settings" element={<RequireAuth roles={["admin", "operator"]}><SettingsPage /></RequireAuth>} />
+        <Route path="settings" element={<RequireAuth roles={["admin", "supervisor", "operator"]}><SettingsPage /></RequireAuth>} />
         <Route path="users" element={<RequireAuth roles={["admin"]}><UsersPage /></RequireAuth>} />
         <Route path="*" element={<Empty>Không tìm thấy trang.</Empty>} />
       </Route>

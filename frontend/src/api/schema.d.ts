@@ -103,7 +103,7 @@ export interface paths {
         };
         /**
          * List Profiles
-         * @description Operators can list profiles (to pick one for a run); only admins can change them.
+         * @description Supervisors and operators can list profiles; only admins can change them.
          */
         get: operations["list_profiles_api_llm_profiles_get"];
         put?: never;
@@ -1374,7 +1374,7 @@ export interface components {
              * @default viewer
              * @enum {string}
              */
-            role: "admin" | "operator" | "viewer";
+            role: "admin" | "supervisor" | "operator" | "viewer";
         };
         /** UserOut */
         UserOut: {
@@ -1386,7 +1386,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "admin" | "operator" | "viewer";
+            role: "admin" | "supervisor" | "operator" | "viewer";
             /** Is Active */
             is_active: boolean;
             /**
@@ -1400,7 +1400,7 @@ export interface components {
             /** Password */
             password?: string | null;
             /** Role */
-            role?: ("admin" | "operator" | "viewer") | null;
+            role?: ("admin" | "supervisor" | "operator" | "viewer") | null;
             /** Is Active */
             is_active?: boolean | null;
         };

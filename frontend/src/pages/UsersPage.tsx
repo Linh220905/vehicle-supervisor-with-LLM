@@ -8,7 +8,8 @@ import { formatDate } from "../utils/format";
 
 const ROLES: { value: Role; label: string }[] = [
   { value: "admin", label: "Quản trị" },
-  { value: "operator", label: "Vận hành" },
+  { value: "supervisor", label: "Giám sát viên" },
+  { value: "operator", label: "Điều hành viên" },
   { value: "viewer", label: "Người xem" },
 ];
 

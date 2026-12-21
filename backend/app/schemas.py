@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-Role = Literal["admin", "operator", "viewer"]
+Role = Literal["admin", "supervisor", "operator", "viewer"]
 Scenario = Literal["3way", "4way"]
 ControllerType = Literal["llm", "maxpressure", "fixtime", "manual"]
 ObservationSource = Literal["detector", "camera", "fused"]
