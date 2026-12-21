@@ -66,7 +66,12 @@ class CameraAwareToolsAdapter(TSCToolsAdapter):
                 "status": camera.get("status", "offline"),
                 "captured_at": camera.get("captured_at"),
                 "movements": {
-                    m: {"vehicle_count": v.get("vehicle_count"), "occupancy_est": v.get("occupancy_est")}
+                    m: {
+                        "vehicle_count": v.get("vehicle_count"),
+                        "occupancy_est": v.get("occupancy_est"),
+                        **({"line_count": v["line_count"]} if "line_count" in v else {}),
+                        **({"flow_per_min": v["flow_per_min"]} if "flow_per_min" in v else {}),
+                    }
                     for m, v in camera.get("movements", {}).items()
                 },
             }
