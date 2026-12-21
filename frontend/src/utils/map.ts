@@ -1,7 +1,7 @@
 import type { LocationOut } from "../api/types";
 
-/** Map opens on central Hanoi when there are no locations yet. */
-export const DEFAULT_CENTER: [number, number] = [21.0285, 105.8542];
+/** Map opens on central Da Nang when there are no locations yet. */
+export const DEFAULT_CENTER: [number, number] = [16.06117, 108.2208];
 export const DEFAULT_ZOOM = 13;
 
 export type LocationState = "running" | "camera" | "idle";
