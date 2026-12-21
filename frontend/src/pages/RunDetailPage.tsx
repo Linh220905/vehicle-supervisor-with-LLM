@@ -53,7 +53,7 @@ export default function RunDetailPage() {
           <p className="text-xs text-slate-700 dark:text-slate-300">Tạo {formatDate(r.created_at)} · Kết thúc {formatDate(r.finished_at)}</p>
         </div>
         <div className="flex gap-2">
-          <Link className="btn-secondary" to={`/?run=${r.id}`}>Theo dõi trực tiếp</Link>
+          <Link className="btn-secondary" to={`/monitor?run=${r.id}`}>Theo dõi trực tiếp</Link>
           <a className="btn-secondary" href={authUrl(`/runs/${r.id}/export`, { format: "csv" })}>Tải CSV</a>
           <a className="btn-secondary" href={authUrl(`/runs/${r.id}/export`, { format: "json" })}>Tải JSON</a>
         </div>

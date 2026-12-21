@@ -131,13 +131,14 @@ export default function RunsPage() {
     queryFn: () => get<RunList>(`/runs?limit=200${filter ? `&controller=${filter}` : ""}`),
     refetchInterval: 4000,
   });
-  const showForm = params.get("new") === "1";
+  const canCreate = can("admin", "operator");
+  const showForm = canCreate && params.get("new") === "1";
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">Lần chạy</h1>
-        {can("admin", "operator") && (
+        <h1 className="text-xl font-bold">{canCreate ? "Lần chạy" : "Lịch sử lần chạy"}</h1>
+        {canCreate && (
           <button className="btn-primary" onClick={() => setParams(showForm ? {} : { new: "1" })}>
             {showForm ? "Đóng" : "Tạo lần chạy"}
           </button>
@@ -145,7 +146,7 @@ export default function RunsPage() {
       </div>
       {showForm && (
         <Card title="Lần chạy mới">
-          <NewRunForm prefill={prefillFromParams(params)} onCreated={(run) => { queryClient.invalidateQueries({ queryKey: ["runs"] }); navigate(`/?run=${run.id}`); }} />
+          <NewRunForm prefill={prefillFromParams(params)} onCreated={(run) => { queryClient.invalidateQueries({ queryKey: ["runs"] }); navigate(`/monitor?run=${run.id}`); }} />
         </Card>
       )}
       <Card title={`Danh sách (${runs.data?.total ?? 0})`} actions={
@@ -175,7 +176,7 @@ export default function RunsPage() {
                     <td className="tabular-nums">{formatSimTime(run.final_sim_time)}</td>
                     <td className="whitespace-nowrap text-xs">{formatDate(run.created_at)}</td>
                     <td className="whitespace-nowrap text-right">
-                      <Link className="text-slate-700 dark:text-slate-300 underline" to={`/?run=${run.id}`}>Theo dõi</Link>
+                      <Link className="text-slate-700 dark:text-slate-300 underline" to={`/monitor?run=${run.id}`}>Theo dõi</Link>
                       <span className="mx-1 text-slate-700 dark:text-slate-300">|</span>
                       <Link className="text-slate-700 dark:text-slate-300 underline" to={`/runs/${run.id}`}>Chi tiết</Link>
                     </td>

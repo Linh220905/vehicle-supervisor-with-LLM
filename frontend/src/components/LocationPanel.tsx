@@ -130,7 +130,7 @@ export function LocationDetail({ location, canOperate, canAdmin, cameraStarting,
 
       <div className="flex flex-wrap gap-2">
         {running && (
-          <Link className="btn-primary" to={`/?run=${location.active_run_id}`}>Giám sát trực tiếp</Link>
+          <Link className="btn-primary" to={`/monitor?run=${location.active_run_id}`}>Giám sát trực tiếp</Link>
         )}
         {canOperate && !running && <Link className="btn-primary" to={newRunLink(location)}>Tạo lần chạy tại đây</Link>}
         {canAdmin && <button className="btn-secondary" onClick={onEdit}>Sửa</button>}

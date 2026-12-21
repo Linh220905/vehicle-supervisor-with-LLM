@@ -55,7 +55,7 @@ describe("location detail", () => {
   });
   it("shows the live camera and links to monitoring during an active run", () => {
     detail({ ...LOC, camera_running: true, active_run_id: "run_9", active_run_status: "running" });
-    expect(screen.getByText("Giám sát trực tiếp").getAttribute("href")).toBe("/?run=run_9");
+    expect(screen.getByText("Giám sát trực tiếp").getAttribute("href")).toBe("/monitor?run=run_9");
     expect(screen.getByAltText("Camera")).toBeInTheDocument();
     expect(screen.getByText("● TRỰC TIẾP")).toBeInTheDocument();
     expect(screen.queryByText("Tạo lần chạy tại đây")).toBeNull();
