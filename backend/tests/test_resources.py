@@ -101,6 +101,16 @@ def test_custom_detector_start_failure_is_reported(client, admin):
 
 def test_run_with_camera_observation(client, admin, ws_validator):
     camera = make_camera(client, admin)
+    # Wait for the camera thread to produce its first frame before the fast mock run finishes.
+    client.post(f"/api/cameras/{camera['id']}/preview/start", headers=admin)
+    import time
+
+    deadline = time.monotonic() + 5.0
+    while time.monotonic() < deadline:
+        obs = client.get(f"/api/cameras/{camera['id']}/observation", headers=admin).json()
+        if obs["status"] != "offline":
+            break
+        time.sleep(0.05)
     run = client.post(
         "/api/runs",
         json={
