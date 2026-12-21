@@ -4,4 +4,4 @@
 eclipse-sumo>=1.20
 libsumo>=1.20
 traci>=1.20
-tshub @ git+https://github.com/Traffic-Alpha/TransSimHub.git
+tshub @ git+https://github.com/Traffic-Alpha/TransSimHub.git@cdb87ce
