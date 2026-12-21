@@ -590,6 +590,7 @@ export interface components {
         Body_upload_video_api_cameras_videos_post: {
             /**
              * File
+             * Format: binary
              * @description Video file (mp4, mov, avi, mkv, webm, ...)
              */
             file: string;
