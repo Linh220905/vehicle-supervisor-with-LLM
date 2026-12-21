@@ -29,8 +29,8 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen bg-[#090E1A] text-slate-100">
-      {/* Left full-bleed photographic hero panel */}
-      <div className="relative hidden flex-[1.4] overflow-hidden border-r border-[#24324E] lg:flex lg:flex-col lg:justify-between">
+      {/* Left full-bleed photographic hero panel (2/3 width on desktop) */}
+      <div className="relative hidden overflow-hidden border-r border-[#24324E] lg:flex lg:w-2/3 lg:flex-col lg:justify-between">
         <img
           src="/assets/hero-intersection.jpg"
           alt="Nút giao thông đô thị ban đêm nhìn từ trên cao"
@@ -80,11 +80,11 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Right login panel */}
-      <div className="flex flex-1 items-center justify-center p-8 lg:min-w-[440px] lg:max-w-[520px]">
+      {/* Right login panel (1/3 width on desktop) */}
+      <div className="flex w-full items-center justify-center p-6 lg:w-1/3 lg:px-7 xl:px-9">
         <form
           onSubmit={submit}
-          className="w-full max-w-md space-y-6 rounded-2xl border border-[#24324E] bg-[#0F1629] p-8 md:p-10"
+          className="w-full space-y-6 rounded-2xl border border-[#24324E] bg-[#0F1629] p-8 xl:p-10"
         >
           <div className="flex items-center gap-3 lg:hidden">
             <img
@@ -136,7 +136,7 @@ export default function LoginPage() {
           </button>
 
           <p className="border-t border-[#24324E] pt-4 text-center text-xs text-slate-500">
-            Môi trường nội bộ · Phiên đăng nhập bảo mật bằng JWT
+            Môi trường nội bộ · Bảo mật bằng JWT
           </p>
         </form>
       </div>
