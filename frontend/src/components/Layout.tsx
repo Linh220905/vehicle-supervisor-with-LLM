@@ -4,15 +4,36 @@ import { get } from "../api/client";
 import type { Health, Role } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 
-const NAV: { to: string; label: string; roles?: Role[] }[] = [
-  { to: "/", label: "Giám sát trực tiếp" },
-  { to: "/map", label: "Bản đồ" },
-  { to: "/runs", label: "Lần chạy" },
-  { to: "/compare", label: "So sánh" },
-  { to: "/cameras", label: "Camera" },
-  { to: "/scenarios", label: "Kịch bản" },
-  { to: "/settings", label: "Cấu hình LLM", roles: ["admin", "supervisor", "operator"] },
-  { to: "/users", label: "Người dùng", roles: ["admin"] },
+type NavItem = { to: string; label: string; roles?: Role[] };
+type NavGroup = { title: string; items: NavItem[] };
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    title: "Giám sát",
+    items: [
+      { to: "/", label: "Điều khiển trực tiếp" },
+      { to: "/map", label: "Bản đồ Đà Nẵng" },
+    ],
+  },
+  {
+    title: "Camera",
+    items: [{ to: "/cameras", label: "Camera & ROI" }],
+  },
+  {
+    title: "Đánh giá",
+    items: [
+      { to: "/runs", label: "Lần chạy" },
+      { to: "/compare", label: "So sánh" },
+      { to: "/scenarios", label: "Kịch bản" },
+    ],
+  },
+  {
+    title: "Quản trị",
+    items: [
+      { to: "/settings", label: "Cấu hình LLM", roles: ["admin", "supervisor", "operator"] },
+      { to: "/users", label: "Người dùng", roles: ["admin"] },
+    ],
+  },
 ];
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -27,7 +48,10 @@ export default function Layout() {
   const navigate = useNavigate();
   const fullBleed = useLocation().pathname === "/map"; // the map fills the whole content area
   const health = useQuery({ queryKey: ["health"], queryFn: () => get<Health>("/health"), refetchInterval: 5000 });
-  const items = NAV.filter((item) => !item.roles || can(...item.roles));
+  const groups = NAV_GROUPS
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.roles || can(...item.roles)) }))
+    .filter((group) => group.items.length > 0);
+  const items = groups.flatMap((group) => group.items);
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-slate-300 bg-white text-black md:flex">
@@ -35,13 +59,22 @@ export default function Layout() {
           <div className="text-lg font-bold">SmartLight</div>
           <div className="text-xs">Điều khiển giao thông bằng LLM và camera</div>
         </div>
-        <nav className="flex-1 space-y-0.5 px-2 py-3">
-          {items.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to === "/"}
-              className={({ isActive }) =>
-                `block rounded-lg px-3 py-2 text-sm ${isActive ? "bg-slate-200 font-semibold" : "hover:bg-slate-100"}`}>
-              {item.label}
-            </NavLink>
+        <nav className="flex-1 space-y-4 overflow-y-auto px-2 py-3">
+          {groups.map((group) => (
+            <div key={group.title}>
+              <div className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                {group.title}
+              </div>
+              <div className="space-y-0.5">
+                {group.items.map((item) => (
+                  <NavLink key={item.to} to={item.to} end={item.to === "/"}
+                    className={({ isActive }) =>
+                      `block rounded-lg px-3 py-2 text-sm ${isActive ? "bg-slate-200 font-semibold" : "hover:bg-slate-100"}`}>
+                    {item.label}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
         <div className="border-t border-slate-200 px-4 py-3 text-xs">
