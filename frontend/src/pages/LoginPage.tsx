@@ -80,12 +80,9 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Right login panel (1/3 width on desktop) */}
-      <div className="flex w-full items-center justify-center p-6 lg:w-1/3 lg:px-7 xl:px-9">
-        <form
-          onSubmit={submit}
-          className="w-full space-y-6 rounded-2xl border border-[#24324E] bg-[#0F1629] p-8 xl:p-10"
-        >
+      {/* Right login panel (full-height 1/3 surface on desktop, no box-inside-a-box) */}
+      <div className="flex w-full items-center justify-center bg-[#0F1629] px-8 py-12 lg:w-1/3 lg:px-10 xl:px-14">
+        <form onSubmit={submit} className="w-full max-w-md space-y-7">
           <div className="flex items-center gap-3 lg:hidden">
             <img
               src="/assets/brand-mark.jpg"
@@ -98,15 +95,15 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <h2 className="text-2xl font-bold tracking-tight text-white">Đăng nhập</h2>
+          <div className="space-y-2">
+            <h2 className="text-3xl font-bold tracking-tight text-white">Đăng nhập</h2>
             <p className="text-sm text-slate-400">Quản trị · Vận hành · Người xem</p>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-5">
             <Field label="Tên đăng nhập">
               <input
-                className="input h-11 px-3.5 text-[15px]"
+                className="input h-12 px-4 text-[15px]"
                 autoFocus
                 autoComplete="username"
                 value={username}
@@ -116,7 +113,7 @@ export default function LoginPage() {
             </Field>
             <Field label="Mật khẩu">
               <input
-                className="input h-11 px-3.5 text-[15px]"
+                className="input h-12 px-4 text-[15px]"
                 type="password"
                 autoComplete="current-password"
                 value={password}
@@ -129,13 +126,13 @@ export default function LoginPage() {
           <ErrorText error={error} />
 
           <button
-            className="btn-primary h-11 w-full text-[15px] font-semibold"
+            className="btn-primary h-12 w-full text-[15px] font-semibold"
             disabled={busy || !username || !password}
           >
             {busy ? "Đang đăng nhập…" : "Đăng nhập"}
           </button>
 
-          <p className="border-t border-[#24324E] pt-4 text-center text-xs text-slate-500">
+          <p className="border-t border-[#24324E] pt-5 text-center text-xs text-slate-500">
             Môi trường nội bộ · Bảo mật bằng JWT
           </p>
         </form>

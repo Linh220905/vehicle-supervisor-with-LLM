@@ -45,18 +45,6 @@
     color: #e2e8f0 !important;
   }
 
-  /* Keep browser-autofilled inputs dark in dark mode instead of glaring white boxes */
-  .dark input:-webkit-autofill,
-  .dark input:-webkit-autofill:hover,
-  .dark input:-webkit-autofill:focus,
-  .dark input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 1000px #090e1a inset !important;
-    -webkit-text-fill-color: #f1f5f9 !important;
-    caret-color: #f1f5f9 !important;
-    border-color: #24324e !important;
-    transition: background-color 5000s ease-in-out 0s;
-  }
-
   /* Subtle dark scrollbars */
   .dark ::-webkit-scrollbar {
     width: 6px;
@@ -111,4 +99,19 @@
   .table tbody tr:hover {
     @apply bg-slate-50/80 dark:bg-[#18223A]/50;
   }
+}
+
+/* Unlayered autofill override so Chromium/Edge never paint bright white boxes in dark mode */
+.dark input:autofill,
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark input:-webkit-autofill:active {
+  color-scheme: dark;
+  -webkit-box-shadow: 0 0 0 1000px #090e1a inset !important;
+  box-shadow: 0 0 0 1000px #090e1a inset !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+  caret-color: #f1f5f9 !important;
+  border-color: #24324e !important;
+  transition: background-color 9999s ease-in-out 0s;
 }
