@@ -11,13 +11,23 @@ export const STATUS_LABEL: Record<RunStatus, string> = {
 };
 
 export const STATUS_COLOR: Record<RunStatus, string> = {
-  queued: "bg-slate-100 text-black",
-  running: "bg-green-100 text-black",
-  paused: "bg-amber-100 text-black",
-  stopping: "bg-amber-100 text-black",
-  finished: "bg-blue-100 text-black",
-  stopped: "bg-slate-200 text-black",
-  failed: "bg-red-100 text-black",
+  queued: "border border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  running: "border border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300",
+  paused: "border border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300",
+  stopping: "border border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300",
+  finished: "border border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-300",
+  stopped: "border border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  failed: "border border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300",
+};
+
+export const STATUS_DOT: Record<RunStatus, string> = {
+  queued: "bg-slate-400",
+  running: "bg-emerald-500 animate-pulse",
+  paused: "bg-amber-500",
+  stopping: "bg-amber-500 animate-pulse",
+  finished: "bg-sky-500",
+  stopped: "bg-slate-400",
+  failed: "bg-rose-500",
 };
 
 export const CONTROLLER_LABEL: Record<ControllerType, string> = {
@@ -43,12 +53,12 @@ export const SOURCE_LABEL: Record<DecisionSource, string> = {
 };
 
 export const SOURCE_COLOR: Record<DecisionSource, string> = {
-  llm: "bg-violet-100 text-black",
-  traditional_fallback: "bg-amber-100 text-black",
-  maxpressure: "bg-sky-100 text-black",
-  fixtime: "bg-slate-100 text-black",
-  manual: "bg-slate-100 text-black",
-  manual_override: "bg-rose-100 text-black",
+  llm: "border border-violet-300 bg-violet-50 text-violet-700 dark:border-violet-500/40 dark:bg-violet-500/15 dark:text-violet-300",
+  traditional_fallback: "border border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300",
+  maxpressure: "border border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-300",
+  fixtime: "border border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  manual: "border border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  manual_override: "border border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300",
 };
 
 const TURN: Record<string, string> = { l: "rẽ trái", s: "đi thẳng", r: "rẽ phải" };
@@ -80,11 +90,11 @@ export function fmt(value: number | null | undefined, digits = 1, suffix = ""): 
   return value == null ? "–" : `${value.toFixed(digits)}${suffix}`;
 }
 
-/** Green (0%), amber, red (>= 60%) for occupancy fills. */
+/** Semantic muted emerald -> lime -> amber -> crimson for occupancy fills. */
 export function occupancyColor(value: number | null | undefined): string {
-  if (value == null) return "#cbd5e1";
-  if (value < 15) return "#22c55e";
-  if (value < 35) return "#a3e635";
+  if (value == null) return "#475569";
+  if (value < 15) return "#10b981";
+  if (value < 35) return "#84cc16";
   if (value < 60) return "#f59e0b";
   return "#ef4444";
 }

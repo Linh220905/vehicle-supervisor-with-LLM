@@ -39,7 +39,7 @@ export default function ComparePage() {
                     <span className="text-sm">
                       <span className="font-medium">{CONTROLLER_LABEL[r.controller]}</span> · {r.scenario} · {OBS_LABEL[r.observation_source]}{" "}
                       <StatusBadge status={r.status} />
-                      <span className="block text-xs text-black">
+                      <span className="block text-xs text-slate-700 dark:text-slate-300">
                         {r.id} · {r.event_config.split("/").pop()} · {formatDate(r.created_at)}
                       </span>
                     </span>

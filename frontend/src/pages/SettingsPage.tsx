@@ -86,7 +86,7 @@ export default function SettingsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold">Cấu hình LLM</h1>
-          <p className="text-sm text-black">API key được mã hóa trong cơ sở dữ liệu và không bao giờ hiển thị lại.</p>
+          <p className="text-sm text-slate-700 dark:text-slate-300">API key được mã hóa trong cơ sở dữ liệu và không bao giờ hiển thị lại.</p>
         </div>
         {admin && <button className="btn-primary" onClick={() => setEditing(editing === "new" ? null : "new")}>Thêm</button>}
       </div>
@@ -110,17 +110,17 @@ export default function SettingsPage() {
                     <td className="font-mono text-xs">{p.api_key_hint}</td>
                     <td className="max-w-xs text-xs">
                       {result === "pending" ? "Đang gọi…" : result ? (
-                        <span className={result.ok ? "text-black" : "text-black"}>{result.ok ? "Thành công:" : "Lỗi:"} {result.message} ({Math.round(result.latency_ms)} ms)</span>
+                        <span className={result.ok ? "text-slate-700 dark:text-slate-300" : "text-slate-700 dark:text-slate-300"}>{result.ok ? "Thành công:" : "Lỗi:"} {result.message} ({Math.round(result.latency_ms)} ms)</span>
                       ) : null}
                     </td>
                     <td className="whitespace-nowrap text-right">
                       {admin && (
                         <>
-                          <button className="text-black underline" onClick={() => test(p.id)}>Kiểm tra</button>
-                          <span className="mx-1 text-black">|</span>
-                          <button className="text-black underline" onClick={() => setEditing(p)}>Sửa</button>
-                          <span className="mx-1 text-black">|</span>
-                          <button className="text-black underline"
+                          <button className="text-slate-700 dark:text-slate-300 underline" onClick={() => test(p.id)}>Kiểm tra</button>
+                          <span className="mx-1 text-slate-700 dark:text-slate-300">|</span>
+                          <button className="text-slate-700 dark:text-slate-300 underline" onClick={() => setEditing(p)}>Sửa</button>
+                          <span className="mx-1 text-slate-700 dark:text-slate-300">|</span>
+                          <button className="text-slate-700 dark:text-slate-300 underline"
                             onClick={async () => { if (window.confirm(`Xóa ${p.name}?`)) { await del(`/llm-profiles/${p.id}`); refresh(); } }}>Xóa</button>
                         </>
                       )}

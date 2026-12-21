@@ -53,27 +53,27 @@ export default function UsersPage() {
           <tbody>
             {users.data?.map((u) => (
               <tr key={u.id}>
-                <td className="font-medium">{u.username}{u.id === me?.id && <span className="ml-1 text-xs text-black">(bạn)</span>}</td>
+                <td className="font-medium">{u.username}{u.id === me?.id && <span className="ml-1 text-xs text-slate-700 dark:text-slate-300">(bạn)</span>}</td>
                 <td>
                   <select className="input w-36" value={u.role} disabled={u.id === me?.id}
                     onChange={(e) => act(() => patch(`/users/${u.id}`, { role: e.target.value }))}>
                     {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                   </select>
                 </td>
-                <td>{u.is_active ? <span className="text-black">Hoạt động</span> : <span className="text-black">Đã khóa</span>}</td>
+                <td>{u.is_active ? <span className="text-slate-700 dark:text-slate-300">Hoạt động</span> : <span className="text-slate-700 dark:text-slate-300">Đã khóa</span>}</td>
                 <td className="text-xs">{formatDate(u.created_at)}</td>
                 <td className="whitespace-nowrap text-right">
                   {u.id !== me?.id && (
                     <>
-                      <button className="text-black underline" onClick={() => {
+                      <button className="text-slate-700 dark:text-slate-300 underline" onClick={() => {
                         const password = window.prompt(`Mật khẩu mới cho ${u.username} (≥ 6 ký tự):`);
                         if (password) act(() => patch(`/users/${u.id}`, { password }));
                       }}>Đặt lại mật khẩu</button>
-                      <span className="mx-1 text-black">|</span>
+                      <span className="mx-1 text-slate-700 dark:text-slate-300">|</span>
                       {u.is_active ? (
-                        <button className="text-black underline" onClick={() => act(() => del(`/users/${u.id}`))}>Khóa</button>
+                        <button className="text-slate-700 dark:text-slate-300 underline" onClick={() => act(() => del(`/users/${u.id}`))}>Khóa</button>
                       ) : (
-                        <button className="text-black underline" onClick={() => act(() => patch(`/users/${u.id}`, { is_active: true }))}>Mở khóa</button>
+                        <button className="text-slate-700 dark:text-slate-300 underline" onClick={() => act(() => patch(`/users/${u.id}`, { is_active: true }))}>Mở khóa</button>
                       )}
                     </>
                   )}

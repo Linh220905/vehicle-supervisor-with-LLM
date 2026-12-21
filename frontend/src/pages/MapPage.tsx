@@ -128,8 +128,8 @@ export default function MapPage() {
     </div>
   ) : selected ? (
     <div>
-      <div className="flex items-center gap-2 border-b border-slate-200 px-2 py-2">
-        <button className="rounded-full px-3 py-1 text-sm hover:bg-slate-100" onClick={() => select(null)}>← Danh sách</button>
+      <div className="flex items-center gap-2 border-b border-slate-200 px-2 py-2 dark:border-slate-800">
+        <button className="rounded-full px-3 py-1 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" onClick={() => select(null)}>← Danh sách</button>
       </div>
       <div className="p-4">
         <ErrorText error={error} />
@@ -140,7 +140,7 @@ export default function MapPage() {
     </div>
   ) : (
     <div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 border-b border-slate-200 px-3 py-2 text-xs">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 border-b border-slate-200 px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">
         {(["running", "camera", "idle"] as const).map((s) => (
           <span key={s} className="inline-flex items-center gap-1">
             <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: STATE_COLOR[s] }} />
@@ -149,9 +149,9 @@ export default function MapPage() {
         ))}
       </div>
       {locations.isLoading ? (
-        <p className="p-4 text-sm">Đang tải…</p>
+        <p className="p-4 text-sm text-slate-500 dark:text-slate-400">Đang tải…</p>
       ) : filtered.length ? (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800/70">
           {filtered.map((loc) => (
             <li key={loc.id}><LocationListItem location={loc} tick={tick} onClick={() => select(loc.id)} /></li>
           ))}
@@ -185,8 +185,8 @@ export default function MapPage() {
       </div>
 
       {/* Floating panel (Google-Maps style) on desktop, bottom section on phones */}
-      <div className="flex min-h-0 flex-1 flex-col bg-white md:absolute md:left-3 md:top-3 md:z-[1000] md:max-h-[calc(100%-24px)] md:w-[400px] md:flex-none md:rounded-xl md:shadow-xl">
-        <div className="flex items-center gap-2 border-b border-slate-200 p-2">
+      <div className="flex min-h-0 flex-1 flex-col border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]/95 dark:backdrop-blur md:absolute md:left-3 md:top-3 md:z-[1000] md:max-h-[calc(100%-24px)] md:w-[400px] md:flex-none md:rounded-xl md:shadow-xl">
+        <div className="flex items-center gap-2 border-b border-slate-200 p-2 dark:border-slate-800">
           <input className="input rounded-full" placeholder="Tìm địa điểm, địa chỉ, camera…" value={search}
             onChange={(e) => { setSearch(e.target.value); if (selectedId) select(null); }}
             disabled={editing} />

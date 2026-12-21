@@ -43,14 +43,14 @@ export default function RunDetailPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link to="/runs" className="text-sm text-black underline">Quay lại danh sách lần chạy</Link>
+          <Link to="/runs" className="text-sm text-slate-700 dark:text-slate-300 underline">Quay lại danh sách lần chạy</Link>
           <h1 className="text-xl font-bold">
             {r.id} <StatusBadge status={r.status} />
           </h1>
-          <p className="text-sm text-black">
+          <p className="text-sm text-slate-700 dark:text-slate-300">
             {r.scenario} · {r.event_config} · {CONTROLLER_LABEL[r.controller]} · {OBS_LABEL[r.observation_source]}
           </p>
-          <p className="text-xs text-black">Tạo {formatDate(r.created_at)} · Kết thúc {formatDate(r.finished_at)}</p>
+          <p className="text-xs text-slate-700 dark:text-slate-300">Tạo {formatDate(r.created_at)} · Kết thúc {formatDate(r.finished_at)}</p>
         </div>
         <div className="flex gap-2">
           <Link className="btn-secondary" to={`/?run=${r.id}`}>Theo dõi trực tiếp</Link>
@@ -58,7 +58,7 @@ export default function RunDetailPage() {
           <a className="btn-secondary" href={authUrl(`/runs/${r.id}/export`, { format: "json" })}>Tải JSON</a>
         </div>
       </div>
-      {r.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-black">{r.error}</p>}
+      {r.error && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">{r.error}</p>}
 
       <Card title="Chỉ số giao thông (tripinfo)">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
@@ -72,7 +72,7 @@ export default function RunDetailPage() {
           <Stat label="Xe ưu tiên: chờ" value={fmt(metrics.special?.waitingTime?.avg, 1, " s")} />
         </div>
         {metrics.all && (
-          <p className="mt-2 text-xs text-black">
+          <p className="mt-2 text-xs text-slate-700 dark:text-slate-300">
             {metrics.all.completed}/{metrics.all.vehicles} xe hoàn thành ({fmt((metrics.all.completion_rate ?? 0) * 100, 1, "%")}).
             Trung bình tính trên chuyến đã hoàn thành.
           </p>
@@ -118,7 +118,7 @@ export default function RunDetailPage() {
               {overrides.data.map((o) => (
                 <li key={o.id} className="flex justify-between gap-2">
                   <span>{o.phase_id == null ? "Hủy can thiệp" : `Ép pha ${o.phase_id} × ${o.hold_steps} bước`}</span>
-                  <span className="text-xs text-black">{o.user_id} · {formatDate(o.created_at)}</span>
+                  <span className="text-xs text-slate-700 dark:text-slate-300">{o.user_id} · {formatDate(o.created_at)}</span>
                 </li>
               ))}
             </ul>

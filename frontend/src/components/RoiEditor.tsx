@@ -44,7 +44,7 @@ export default function RoiEditor({ cameraId, movements, initial, onSave, saving
               src={authUrl(`/cameras/${cameraId}/snapshot.jpg`, { annotated: "false", v: String(version) })}
               onError={() => setImageOk(false)} />
           ) : (
-            <div className="flex aspect-video items-center justify-center p-6 text-center text-sm text-black">
+            <div className="flex aspect-video items-center justify-center p-6 text-center text-sm text-slate-700 dark:text-slate-300">
               {running ? "Chưa có khung hình. Nhấn “Chụp lại”." : "Bật xem trước (preview) để lấy ảnh nền rồi vẽ vùng ROI."}
             </div>
           )}
@@ -61,7 +61,7 @@ export default function RoiEditor({ cameraId, movements, initial, onSave, saving
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
           <button className="btn-secondary" onClick={() => { setImageOk(true); setVersion((v) => v + 1); }}>Chụp lại</button>
-          <span className="self-center text-xs text-black">Bấm lên ảnh để thêm đỉnh; cần ≥ 3 đỉnh cho một vùng.</span>
+          <span className="self-center text-xs text-slate-700 dark:text-slate-300">Bấm lên ảnh để thêm đỉnh; cần ≥ 3 đỉnh cho một vùng.</span>
         </div>
       </div>
       <div className="space-y-3">
@@ -80,12 +80,12 @@ export default function RoiEditor({ cameraId, movements, initial, onSave, saving
             <li key={i} className="flex items-center justify-between rounded bg-slate-50 px-2 py-1">
               <span className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-sm" style={{ background: colorOf(roi.movement_id) }} />
-                {roi.movement_id} <span className="text-xs text-black">({roi.polygon.length} đỉnh)</span>
+                {roi.movement_id} <span className="text-xs text-slate-700 dark:text-slate-300">({roi.polygon.length} đỉnh)</span>
               </span>
-              <button className="text-xs text-black underline" onClick={() => setRois((r) => r.filter((_, j) => j !== i))}>xóa</button>
+              <button className="text-xs text-slate-700 dark:text-slate-300 underline" onClick={() => setRois((r) => r.filter((_, j) => j !== i))}>xóa</button>
             </li>
           ))}
-          {!rois.length && <li className="text-xs text-black">Chưa có vùng nào.</li>}
+          {!rois.length && <li className="text-xs text-slate-700 dark:text-slate-300">Chưa có vùng nào.</li>}
         </ul>
         <div className="flex gap-2">
           <button className="btn-primary" disabled={saving} onClick={() => onSave(rois)}>{saving ? "Đang lưu…" : "Lưu ROI"}</button>
