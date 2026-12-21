@@ -18,9 +18,17 @@ export function StateDot({ location }: { location: LocationOut }) {
 
 function CameraPlaceholder({ children }: { children: ReactNode }) {
   return (
-    <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg bg-slate-800 px-4 text-center text-sm text-white">
-      <CameraIcon className="h-8 w-8 opacity-60" />
-      {children}
+    <div className="relative flex aspect-video w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg bg-[#090E1A] px-4 text-center text-sm text-white">
+      <img
+        src="/assets/empty-camera.jpg"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full object-cover opacity-45"
+      />
+      <div className="relative z-10 flex flex-col items-center gap-1.5 drop-shadow">
+        <CameraIcon className="h-6 w-6 text-sky-300" />
+        {children}
+      </div>
     </div>
   );
 }
@@ -38,7 +46,7 @@ export function CameraThumb({ location, tick }: { location: LocationOut; tick: n
   const [failed, setFailed] = useState(false);
   const [prevTick, setPrevTick] = useState(tick);
   if (tick !== prevTick) { setPrevTick(tick); setFailed(false); }
-  const box = "flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-slate-200 text-slate-500";
+  const box = "flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400";
   if (!location.camera_id) {
     return <div className={box} title="Chưa gắn camera"><span className="text-[10px]">Không camera</span></div>;
   }
@@ -54,13 +62,13 @@ export function CameraThumb({ location, tick }: { location: LocationOut; tick: n
 /** One row of the Google-Maps-like result list. */
 export function LocationListItem({ location, tick, onClick }: { location: LocationOut; tick: number; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50">
+    <button onClick={onClick} className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60">
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold">{location.name}</div>
-        <div className="truncate text-xs text-slate-600">{location.address || (location.scenario === "4way" ? "Ngã tư" : "Ngã ba")}</div>
-        <div className="mt-1 flex items-center gap-2 text-xs">
+        <div className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{location.name}</div>
+        <div className="truncate text-xs text-slate-500 dark:text-slate-400">{location.address || (location.scenario === "4way" ? "Ngã tư" : "Ngã ba")}</div>
+        <div className="mt-1 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
           <StateDot location={location} />
-          {location.camera_name && <span className="inline-flex items-center gap-1 truncate text-slate-600"><CameraIcon className="h-3 w-3" />{location.camera_name}</span>}
+          {location.camera_name && <span className="inline-flex items-center gap-1 truncate text-slate-500 dark:text-slate-400"><CameraIcon className="h-3 w-3" />{location.camera_name}</span>}
         </div>
       </div>
       <CameraThumb location={location} tick={tick} />
@@ -109,11 +117,11 @@ export function LocationDetail({ location, canOperate, canAdmin, cameraStarting,
 
       <div>
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-lg font-semibold leading-tight">{location.name}</h3>
+          <h3 className="text-lg font-semibold leading-tight text-slate-900 dark:text-slate-50">{location.name}</h3>
           <StateDot location={location} />
         </div>
-        {location.address && <p className="text-sm text-slate-700">{location.address}</p>}
-        <p className="mt-1 text-xs text-slate-600">
+        {location.address && <p className="text-sm text-slate-600 dark:text-slate-300">{location.address}</p>}
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           {location.scenario === "4way" ? "Ngã tư (4way)" : "Ngã ba (3way)"} · {formatCoord(location.latitude)}, {formatCoord(location.longitude)}
           {location.camera_name && <> · camera: {location.camera_name}</>}
         </p>
@@ -162,7 +170,7 @@ export function LocationForm({ initial, position, onPositionChange, cameras, sav
   };
   return (
     <form onSubmit={submit} className="space-y-3">
-      <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs">Bấm lên bản đồ để đổi vị trí (điểm vàng), hoặc nhập tọa độ.</p>
+      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">Bấm lên bản đồ để đổi vị trí (điểm vàng), hoặc nhập tọa độ.</p>
       <Field label="Tên địa điểm">
         <input className="input" value={form.name} onChange={(e) => set("name", e.target.value)} required maxLength={100} />
       </Field>

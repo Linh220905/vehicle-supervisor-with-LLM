@@ -1,5 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
+import {
+  Activity,
+  AlertTriangle,
+  Clock,
+  ExternalLink,
+  ListOrdered,
+  Siren,
+  TrafficCone,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
 import { get } from "../api/client";
 import type { Health, RunDetail, RunList } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
@@ -10,7 +21,7 @@ import IntersectionView from "../components/IntersectionView";
 import OccupancyBars from "../components/OccupancyBars";
 import PhaseChart from "../components/PhaseChart";
 import RunControls from "../components/RunControls";
-import { Card, Empty, SourceBadge, Stat, StatusBadge } from "../components/ui";
+import { Card, Empty, ErrorText, SourceBadge, Stat, StatusBadge } from "../components/ui";
 import { useRunSocket } from "../hooks/useRunSocket";
 import { CONTROLLER_LABEL, OBS_LABEL, formatSimTime } from "../utils/format";
 
@@ -30,11 +41,20 @@ export default function DashboardPage() {
   const phaseId = latest?.phase_id ?? live.state?.current_phase_id ?? null;
   const staticInfo = live.static;
 
+  const emergencyCount = live.state?.emergency_vehicles.length ?? 0;
+  const accidentCount = live.state?.accidents.filter((a) => a.inserted).length ?? 0;
+  const failedSensors = Object.values(live.state?.detector_state ?? {}).filter((s) => s !== "Work").length;
+
   if (!runId && !recent.isLoading) {
     return (
       <Card title="Giám sát trực tiếp">
         <Empty>
-          Chưa có lần chạy nào. {can("admin", "operator") && <Link className="text-black underline" to="/runs?new=1">Tạo lần chạy đầu tiên</Link>}
+          Chưa có lần chạy nào.{" "}
+          {can("admin", "operator") && (
+            <Link className="font-medium text-sky-600 underline hover:text-sky-500 dark:text-sky-400" to="/runs?new=1">
+              Tạo lần chạy đầu tiên
+            </Link>
+          )}
         </Empty>
       </Card>
     );
@@ -42,59 +62,126 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold">Giám sát trực tiếp</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-black">
+      {/* Slim command header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-[#24324E] dark:bg-[#0F1629]">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-50">
+              Giám sát trực tiếp
+            </h1>
             <StatusBadge status={live.status ?? run.data?.status ?? null} />
-            {run.data && (
-              <>
-                <span>{run.data.scenario}</span>·<span>{CONTROLLER_LABEL[run.data.controller]}</span>·
-                <span>{OBS_LABEL[run.data.observation_source]}</span>
-              </>
-            )}
-            <span className="text-xs">
-              {live.connected ? "(trực tuyến)" : "(mất kết nối)"}
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                live.connected
+                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                  : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+              }`}
+            >
+              {live.connected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+              {live.connected ? "Trực tuyến" : "Mất kết nối"}
             </span>
           </div>
+          {run.data && (
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-slate-700 dark:text-slate-300">{run.data.scenario}</span>
+              <span>•</span>
+              <span>{CONTROLLER_LABEL[run.data.controller]}</span>
+              <span>•</span>
+              <span>{OBS_LABEL[run.data.observation_source]}</span>
+            </div>
+          )}
         </div>
-        <div className="flex items-center gap-2">
-          <select className="input w-72" value={runId ?? ""} onChange={(e) => setParams({ run: e.target.value })}>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            className="input w-64 text-xs sm:w-72"
+            value={runId ?? ""}
+            onChange={(e) => setParams({ run: e.target.value })}
+          >
             {recent.data?.items.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.id} · {r.scenario} · {CONTROLLER_LABEL[r.controller]} · {r.status}
               </option>
             ))}
           </select>
-          {runId && <Link className="btn-secondary" to={`/runs/${runId}`}>Chi tiết</Link>}
+          {runId && (
+            <Link className="btn-secondary text-xs" to={`/runs/${runId}`}>
+              <ExternalLink className="h-3.5 w-3.5" />
+              Chi tiết
+            </Link>
+          )}
         </div>
       </div>
-      {live.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-black">Lỗi: {live.error}</p>}
 
+      {live.error && <ErrorText error={`Lỗi: ${live.error}`} />}
+
+      {/* KPI strip */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Stat label="Thời gian mô phỏng" value={formatSimTime(live.state?.sim_time)} />
-        <Stat label="Pha hiện tại" value={phaseId ?? "–"} sub={latest ? <SourceBadge source={latest.source} /> : null} />
-        <Stat label="Số quyết định" value={latest ? latest.step + 1 : 0} />
-        <Stat label="Xe ưu tiên" value={live.state?.emergency_vehicles.length ?? 0}
-          sub={live.state?.emergency_vehicles[0] ? `${live.state.emergency_vehicles[0].distance_to_junction_m} m` : null} />
-        <Stat label="Sự cố / cảm biến hỏng" value={`${live.state?.accidents.filter((a) => a.inserted).length ?? 0} / ${
-          Object.values(live.state?.detector_state ?? {}).filter((s) => s !== "Work").length}`} />
+        <Stat
+          label="Thời gian mô phỏng"
+          value={formatSimTime(live.state?.sim_time)}
+          icon={<Clock className="h-3.5 w-3.5" />}
+        />
+        <Stat
+          label="Pha hiện tại"
+          value={phaseId != null ? `Pha ${phaseId}` : "–"}
+          sub={latest ? <SourceBadge source={latest.source} /> : null}
+          icon={<TrafficCone className="h-3.5 w-3.5" />}
+          tone={phaseId != null ? "info" : "default"}
+        />
+        <Stat
+          label="Số quyết định"
+          value={latest ? latest.step + 1 : 0}
+          icon={<ListOrdered className="h-3.5 w-3.5" />}
+        />
+        <Stat
+          label="Xe ưu tiên"
+          value={emergencyCount}
+          sub={live.state?.emergency_vehicles[0] ? `${live.state.emergency_vehicles[0].distance_to_junction_m} m` : "Không có"}
+          icon={<Siren className="h-3.5 w-3.5" />}
+          tone={emergencyCount > 0 ? "danger" : "default"}
+        />
+        <Stat
+          label="Sự cố / cảm biến hỏng"
+          value={`${accidentCount} / ${failedSensors}`}
+          sub={accidentCount > 0 || failedSensors > 0 ? "Cần chú ý" : "Ổn định"}
+          icon={<AlertTriangle className="h-3.5 w-3.5" />}
+          tone={accidentCount > 0 || failedSensors > 0 ? "warning" : "default"}
+        />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_380px]">
-        <Card title="Nút giao">
+      {/* Main operational area */}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_360px]">
+        <Card title="Sơ đồ nút giao">
           {staticInfo ? (
-            <div className="flex justify-center"><IntersectionView staticInfo={staticInfo} state={live.state} phaseId={phaseId} /></div>
+            <div className="flex justify-center">
+              <IntersectionView staticInfo={staticInfo} state={live.state} phaseId={phaseId} />
+            </div>
           ) : (
             <Empty>Đang chờ dữ liệu…</Empty>
           )}
-          <p className="mt-2 text-center text-xs text-black">
-            Màu làn: độ chiếm dụng. Chấm xanh/đỏ: đèn. Viền xanh dương: có xe ưu tiên. Viền đen đứt nét: sự cố. Dấu ?: thiếu dữ liệu.
-          </p>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" /> Xanh
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-rose-500" /> Đỏ
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-sm border border-sky-400" /> Xe ưu tiên
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-sm border border-dashed border-slate-400" /> Sự cố
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="font-mono font-bold">?</span> Thiếu dữ liệu
+            </span>
+          </div>
         </Card>
+
         <div className="space-y-4">
           {run.data?.camera_id && (
-            <Card title="Camera">
+            <Card title="Camera trực tiếp">
               <CameraStream cameraId={run.data.camera_id} />
             </Card>
           )}
@@ -102,6 +189,7 @@ export default function DashboardPage() {
             {staticInfo ? <OccupancyBars staticInfo={staticInfo} state={live.state} phaseId={phaseId} /> : <Empty>–</Empty>}
           </Card>
         </div>
+
         <div className="space-y-4">
           {can("admin", "operator") && runId && (
             <Card title="Điều khiển">
@@ -114,8 +202,16 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Decisions & pressure chart */}
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="Quyết định & giải thích">
+        <Card
+          title={
+            <span className="inline-flex items-center gap-1.5">
+              <Activity className="h-3.5 w-3.5 text-sky-500" />
+              Quyết định & giải thích
+            </span>
+          }
+        >
           <DecisionFeed decisions={live.decisions} />
         </Card>
         <Card title="Áp lực theo pha (tổng % chiếm dụng)">
@@ -128,15 +224,18 @@ export default function DashboardPage() {
       </div>
 
       {live.summary && (
-        <Card title="Kết quả">
+        <Card title="Kết quả lần chạy">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             <Stat label="Trạng thái" value={<StatusBadge status={live.summary.status} />} sub={live.summary.termination_reason} />
             <Stat label="Số bước" value={live.summary.steps} />
             <Stat label="Quyết định LLM" value={live.summary.llm_decisions} />
-            <Stat label="Chuyển sang MP" value={live.summary.fallbacks} />
+            <Stat label="Chuyển sang MP" value={live.summary.fallbacks} tone={live.summary.fallbacks > 0 ? "warning" : "default"} />
             <Stat label="Can thiệp" value={live.summary.overrides} />
           </div>
-          <Link to={`/runs/${live.summary.run_id}`} className="mt-3 inline-block text-sm text-black underline">Xem chi tiết và chỉ số</Link>
+          <Link to={`/runs/${live.summary.run_id}`} className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-sky-600 hover:underline dark:text-sky-400">
+            Xem chi tiết và chỉ số
+            <ExternalLink className="h-3 w-3" />
+          </Link>
         </Card>
       )}
     </div>

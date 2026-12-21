@@ -68,6 +68,7 @@ export default function LocationMap({ locations, selectedId, onSelect, onMapClic
   return (
     <MapContainer center={DEFAULT_CENTER} zoom={DEFAULT_ZOOM} scrollWheelZoom zoomControl={false}
       className={`h-full w-full ${crosshair ? "cursor-crosshair" : ""}`}>
+      {/* Always use free OpenStreetMap tiles (no API key needed). Dark mode is styled via CSS filter on .leaflet-tile-pane. */}
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"

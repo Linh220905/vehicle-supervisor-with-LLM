@@ -55,7 +55,7 @@ function NewCameraForm({ onDone }: { onDone: () => void }) {
       </Field>
       <div className="flex items-end gap-3 md:col-span-4">
         <button className="btn-primary" disabled={create.isPending}>Thêm camera</button>
-        {form.source_type === "mock" && <span className="text-xs text-black">ROI mặc định được tạo sẵn cho camera giả lập.</span>}
+        {form.source_type === "mock" && <span className="text-xs text-slate-700 dark:text-slate-300">ROI mặc định được tạo sẵn cho camera giả lập.</span>}
         <ErrorText error={create.error ? errorMessage(create.error) : null} />
       </div>
     </form>
@@ -93,11 +93,11 @@ function CameraDetail({ camera, movements }: { camera: CameraOut; movements: str
           <button className="btn-primary" onClick={() => run(() => post(`/cameras/${camera.id}/preview/start`))}>Xem trước</button>
         ))}
         {can("admin") && (
-          <button className="btn-secondary text-black" onClick={() => window.confirm(`Xóa camera ${camera.name}?`) && run(() => del(`/cameras/${camera.id}`))}>Xóa</button>
+          <button className="btn-secondary text-slate-700 dark:text-slate-300" onClick={() => window.confirm(`Xóa camera ${camera.name}?`) && run(() => del(`/cameras/${camera.id}`))}>Xóa</button>
         )}
       </>
     }>
-      <p className="mb-3 text-xs text-black">
+      <p className="mb-3 text-xs text-slate-700 dark:text-slate-300">
         {camera.id} · {camera.scenario} · detector: <b>{camera.detector}</b> · {camera.target_fps} fps · {camera.rois.length} ROI
         {camera.uri && <> · <span className="font-mono">{camera.uri}</span></>}
       </p>
@@ -105,7 +105,7 @@ function CameraDetail({ camera, movements }: { camera: CameraOut; movements: str
       <div className="mb-3 flex gap-1 border-b border-slate-200">
         {(["live", "roi"] as const).filter((t) => t === "live" || can("admin")).map((t) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-3 py-1.5 text-sm ${tab === t ? "border-blue-600 font-medium text-black" : "border-transparent text-black"}`}>
+            className={`-mb-px border-b-2 px-3 py-1.5 text-sm ${tab === t ? "border-blue-600 font-medium text-slate-700 dark:text-slate-300" : "border-transparent text-slate-700 dark:text-slate-300"}`}>
             {t === "live" ? "Hình ảnh & đếm xe" : "Vẽ vùng ROI"}
           </button>
         ))}
@@ -116,10 +116,10 @@ function CameraDetail({ camera, movements }: { camera: CameraOut; movements: str
             <CameraStream cameraId={camera.id} />
             <div>
               <div className="mb-2 text-sm">
-                Trạng thái: <b className={observation.data?.status === "offline" ? "text-black" : "text-black"}>{observation.data?.status ?? "…"}</b>
+                Trạng thái: <b className={observation.data?.status === "offline" ? "text-slate-700 dark:text-slate-300" : "text-slate-700 dark:text-slate-300"}>{observation.data?.status ?? "…"}</b>
                 {observation.data?.fps != null && <> · {observation.data.fps} fps</>} · {observation.data?.total_detections ?? 0} xe
               </div>
-              {observation.data?.error && <p className="mb-2 text-xs text-black">{observation.data.error}</p>}
+              {observation.data?.error && <p className="mb-2 text-xs text-slate-700 dark:text-slate-300">{observation.data.error}</p>}
               <table className="table">
                 <thead><tr><th>Hướng</th><th>Xe</th><th>Chiếm dụng</th></tr></thead>
                 <tbody>
@@ -159,7 +159,7 @@ export default function CamerasPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold">Camera</h1>
-          <p className="text-sm text-black">Nguồn hình, bộ nhận diện xe, đếm xe theo vùng ROI của từng hướng, đưa vào LLM</p>
+          <p className="text-sm text-slate-700 dark:text-slate-300">Nguồn hình, bộ nhận diện xe, đếm xe theo vùng ROI của từng hướng, đưa vào LLM</p>
         </div>
         {can("admin") && <button className="btn-primary" onClick={() => setShowForm((s) => !s)}>{showForm ? "Đóng" : "Thêm camera"}</button>}
       </div>

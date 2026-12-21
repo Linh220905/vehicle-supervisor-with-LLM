@@ -166,18 +166,18 @@ export default function RunsPage() {
               <tbody>
                 {runs.data.items.map((run) => (
                   <tr key={run.id} className="hover:bg-slate-50">
-                    <td className="font-mono text-xs">{run.id}{run.sim_mode === "mock" && <span className="ml-1 text-black">mock</span>}</td>
+                    <td className="font-mono text-xs">{run.id}{run.sim_mode === "mock" && <span className="ml-1 text-slate-700 dark:text-slate-300">mock</span>}</td>
                     <td><StatusBadge status={run.status} /></td>
-                    <td>{run.scenario}<div className="text-xs text-black">{run.event_config.split("/").pop()}</div></td>
+                    <td>{run.scenario}<div className="text-xs text-slate-700 dark:text-slate-300">{run.event_config.split("/").pop()}</div></td>
                     <td>{CONTROLLER_LABEL[run.controller]}</td>
                     <td>{OBS_LABEL[run.observation_source]}</td>
                     <td className="tabular-nums">{run.steps}</td>
                     <td className="tabular-nums">{formatSimTime(run.final_sim_time)}</td>
                     <td className="whitespace-nowrap text-xs">{formatDate(run.created_at)}</td>
                     <td className="whitespace-nowrap text-right">
-                      <Link className="text-black underline" to={`/?run=${run.id}`}>Theo dõi</Link>
-                      <span className="mx-1 text-black">|</span>
-                      <Link className="text-black underline" to={`/runs/${run.id}`}>Chi tiết</Link>
+                      <Link className="text-slate-700 dark:text-slate-300 underline" to={`/?run=${run.id}`}>Theo dõi</Link>
+                      <span className="mx-1 text-slate-700 dark:text-slate-300">|</span>
+                      <Link className="text-slate-700 dark:text-slate-300 underline" to={`/runs/${run.id}`}>Chi tiết</Link>
                     </td>
                   </tr>
                 ))}

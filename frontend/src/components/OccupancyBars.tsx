@@ -9,39 +9,56 @@ export default function OccupancyBars({ staticInfo, state, phaseId }: {
   const served = new Set(phaseId == null ? [] : staticInfo.phase_movements[String(phaseId)] ?? []);
   const camera = state?.camera;
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-xs text-black">
+    <div className="space-y-2">
+      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
         <span>
-          Nguồn: <b>{state?.occupancy_source === "camera" ? "camera" : "cảm biến"}</b>
+          Nguồn:{" "}
+          <b className="font-medium text-slate-700 dark:text-slate-200">
+            {state?.occupancy_source === "camera" ? "Camera" : "Cảm biến vòng từ"}
+          </b>
         </span>
         {camera && (
           <span>
-            Camera: <b>{camera.status}</b>
+            Camera:{" "}
+            <b className="font-medium text-slate-700 dark:text-slate-200">{camera.status}</b>
           </span>
         )}
       </div>
-      {staticInfo.movements.map((movement) => {
-        const value = state?.occupancy[movement] ?? null;
-        const failed = state?.detector_state[movement] === "Not Work";
-        const cam = camera?.movements?.[movement];
-        return (
-          <div key={movement} className="grid grid-cols-[110px_1fr_64px] items-center gap-2 text-xs">
-            <span className={`truncate ${served.has(movement) ? "font-bold underline" : ""}`} title={movement}>
-              {movementLabel(movement)}
-            </span>
-            <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(100, value ?? 0)}%`, background: occupancyColor(value) }} />
+      <div className="space-y-1.5">
+        {staticInfo.movements.map((movement) => {
+          const value = state?.occupancy[movement] ?? null;
+          const failed = state?.detector_state[movement] === "Not Work";
+          const isGreen = served.has(movement);
+          const cam = camera?.movements?.[movement];
+          return (
+            <div key={movement} className="grid grid-cols-[120px_1fr_68px] items-center gap-2 text-xs">
+              <span
+                className={`flex items-center gap-1.5 truncate ${
+                  isGreen
+                    ? "font-semibold text-emerald-700 dark:text-emerald-300"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+                title={movement}
+              >
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isGreen ? "bg-emerald-500" : "bg-slate-400/50"}`} />
+                <span className="truncate">{movementLabel(movement)}</span>
+              </span>
+              <div className="h-2 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(100, value ?? 0)}%`, background: occupancyColor(value) }}
+                />
+              </div>
+              <span className="text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">
+                {value == null ? (failed ? <span className="text-rose-500">hỏng</span> : "–") : `${value.toFixed(1)}%`}
+                {cam && state?.occupancy_source !== "camera" ? (
+                  <span className="block text-[10px] text-slate-400 dark:text-slate-500">cam {cam.vehicle_count} xe</span>
+                ) : null}
+              </span>
             </div>
-            <span className="text-right tabular-nums text-black">
-              {value == null ? (failed ? "hỏng" : "–") : `${value.toFixed(1)}%`}
-              {cam && state?.occupancy_source !== "camera" ? (
-                <span className="block text-[10px] text-black">cam {cam.vehicle_count} xe</span>
-              ) : null}
-            </span>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -52,7 +52,7 @@ function EventForm({ scenario, onCreated }: { scenario: ScenarioOut; onCreated: 
             <select className="input" title="Đường ra" value={v.route[1]} onChange={(e) => update(vehicles, setVehicles, i, { route: [v.route[0], e.target.value] })}>
               {scenario.edges.filter((e) => !incoming.includes(e)).map((e) => <option key={e}>{e}</option>)}
             </select>
-            <button className="text-sm text-black" onClick={() => setVehicles(vehicles.filter((_, j) => j !== i))}>xóa</button>
+            <button className="text-sm text-slate-700 dark:text-slate-300" onClick={() => setVehicles(vehicles.filter((_, j) => j !== i))}>xóa</button>
           </div>
         ))}
       </div>
@@ -74,7 +74,7 @@ function EventForm({ scenario, onCreated }: { scenario: ScenarioOut; onCreated: 
             <input className="input" type="number" min={0} title="Làn (0 = ngoài cùng)" value={a.lane_index} onChange={(e) => update(accidents, setAccidents, i, { lane_index: Number(e.target.value) })} />
             <input className="input" type="number" min={0} title="Vị trí trên đường (m)" value={a.position} onChange={(e) => update(accidents, setAccidents, i, { position: Number(e.target.value) })} />
             <input className="input" type="number" min={1} title="Thời lượng (s)" value={a.duration} onChange={(e) => update(accidents, setAccidents, i, { duration: Number(e.target.value) })} />
-            <button className="text-sm text-black" onClick={() => setAccidents(accidents.filter((_, j) => j !== i))}>xóa</button>
+            <button className="text-sm text-slate-700 dark:text-slate-300" onClick={() => setAccidents(accidents.filter((_, j) => j !== i))}>xóa</button>
           </div>
         ))}
       </div>
@@ -94,11 +94,11 @@ function EventForm({ scenario, onCreated }: { scenario: ScenarioOut; onCreated: 
               {sensors.map((m) => <option key={m} value={m}>{movementLabel(m)}</option>)}
             </select>
             <input className="input" type="number" min={1} title="Thời lượng (s)" value={f.duration} onChange={(e) => update(failures, setFailures, i, { duration: Number(e.target.value) })} />
-            <button className="text-sm text-black" onClick={() => setFailures(failures.filter((_, j) => j !== i))}>xóa</button>
+            <button className="text-sm text-slate-700 dark:text-slate-300" onClick={() => setFailures(failures.filter((_, j) => j !== i))}>xóa</button>
           </div>
         ))}
       </div>
-      <p className="text-xs text-black">Mọi thời gian tính bằng giây kể từ lúc bắt đầu mô phỏng. Di chuột lên ô để xem ý nghĩa.</p>
+      <p className="text-xs text-slate-700 dark:text-slate-300">Mọi thời gian tính bằng giây kể từ lúc bắt đầu mô phỏng. Di chuột lên ô để xem ý nghĩa.</p>
       <div className="flex items-center gap-3">
         <button className="btn-primary" disabled={create.isPending} onClick={() => create.mutate()}>Lưu kịch bản sự kiện</button>
         <ErrorText error={create.error ? errorMessage(create.error) : null} />
@@ -127,7 +127,7 @@ export default function ScenariosPage() {
           <Card key={s.name} title={s.name === "4way" ? "Ngã tư (4way)" : "Ngã ba (3way)"} actions={
             can("admin", "operator") && <button className="btn-secondary" onClick={() => setCreating(creating === s.name ? null : s.name)}>Sự kiện mới</button>
           }>
-            <div className="mb-3 text-xs text-black">
+            <div className="mb-3 text-xs text-slate-700 dark:text-slate-300">
               {s.movements.length} hướng di chuyển · {Object.keys(s.phase_movements).length} pha
               <ul className="mt-1 space-y-0.5">
                 {Object.entries(s.phase_movements).map(([p, ms]) => <li key={p}><b>Pha {p}:</b> {ms.map(movementLabel).join(", ")}</li>)}
@@ -138,7 +138,7 @@ export default function ScenariosPage() {
               <tbody>
                 {s.event_configs.map((c) => (
                   <tr key={c.name} className="cursor-pointer hover:bg-slate-50" onClick={() => setView({ scenario: s.name, name: c.name })}>
-                    <td className="text-black">{c.name}</td><td>{c.special_vehicles}</td><td>{c.accidents}</td><td>{c.sensor_failures}</td>
+                    <td className="text-slate-700 dark:text-slate-300">{c.name}</td><td>{c.special_vehicles}</td><td>{c.accidents}</td><td>{c.sensor_failures}</td>
                   </tr>
                 ))}
               </tbody>
@@ -156,7 +156,7 @@ export default function ScenariosPage() {
       )}
       {view && (
         <Card title={`${view.scenario} / ${view.name}.yaml`} actions={<button className="btn-secondary" onClick={() => setView(null)}>Đóng</button>}>
-          <pre className="overflow-x-auto rounded-lg border border-slate-300 bg-slate-50 p-3 text-xs text-black">{detail.data?.yaml ?? "…"}</pre>
+          <pre className="overflow-x-auto rounded-lg border border-slate-300 bg-slate-50 p-3 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">{detail.data?.yaml ?? "…"}</pre>
         </Card>
       )}
     </div>

@@ -7,7 +7,7 @@ export default function CameraStream({ cameraId, annotated = true }: { cameraId:
   const [key, setKey] = useState(0);
   if (failed) {
     return (
-      <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-lg bg-slate-200 text-sm text-black">
+      <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-lg bg-slate-100 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-400">
         Không nhận được hình từ camera.
         <button className="btn-secondary" onClick={() => { setFailed(false); setKey((k) => k + 1); }}>
           Thử lại
