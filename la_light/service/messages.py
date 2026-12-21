@@ -50,6 +50,24 @@ def camera_occupancy(camera: dict | None) -> dict[str, float | None]:
     return {movement: info.get("occupancy_est") for movement, info in camera.get("movements", {}).items()}
 
 
+def fuse_occupancy(
+    detector_occ: dict[str, float | None], camera: dict | None
+) -> tuple[dict[str, float | None], dict[str, str]]:
+    """Camera-first hybrid fusion: use camera occupancy where available, else SUMO detector."""
+    cam_occ = camera_occupancy(camera)
+    merged: dict[str, float | None] = {}
+    sources: dict[str, str] = {}
+    for movement, det_val in detector_occ.items():
+        cam_val = cam_occ.get(movement)
+        if cam_val is not None:
+            merged[movement] = cam_val
+            sources[movement] = "camera"
+        else:
+            merged[movement] = det_val
+            sources[movement] = "sumo"
+    return merged, sources
+
+
 def build_static(env: Any, scenario: str, controller: str, observation_source: str) -> dict:
     structure = env.get_signal_phase_structure()
     layout = env.get_intersection_layout()
@@ -84,6 +102,9 @@ def build_state(env: Any, sim_time: float, observation_source: str, camera: dict
         occupancy, source = camera_occupancy(camera), "camera"
         for movement in detector_occ:
             occupancy.setdefault(movement, None)
+    elif observation_source == "fused":
+        occupancy, _ = fuse_occupancy(detector_occ, camera)
+        source = "detector"
     else:
         occupancy, source = detector_occ, "detector"
     accidents = [

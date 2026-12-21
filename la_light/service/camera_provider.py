@@ -8,7 +8,7 @@ from collections.abc import Callable
 from la_light.llm.memory import EpisodeMemory
 from la_light.llm.protocol import tool
 from la_light.llm.tools import TSCToolsAdapter, TrafficStateProvider
-from la_light.service.messages import camera_occupancy, max_pressure, mp_phase_movements
+from la_light.service.messages import camera_occupancy, fuse_occupancy, max_pressure, mp_phase_movements
 
 CAMERA_PROMPT = {
     "camera": """
@@ -16,14 +16,15 @@ Camera mode: snapshot.occupancy comes from the roadside camera (vehicle boxes in
 lane regions, percent), not from loop detectors. snapshot.camera.status 'offline'
 or a null reading means unknown demand, never zero demand. expert_advice is
 computed from the same camera occupancy. get_camera_observation returns counts per
-movement and vehicle classes.
+movement, vehicle classes, and line-crossing flow_per_min when available.
 """,
     "fused": """
-Fused mode: snapshot.occupancy comes from loop detectors and snapshot.camera holds
-the roadside camera estimate (vehicle counts and occupancy per movement). When a
-detector reading is null, use the camera estimate for that movement. If the two
-sources disagree strongly, say which one you trust. Camera status 'offline' means
-the camera adds no information. get_camera_observation returns the full camera view.
+Fused mode (Camera-first hybrid): for each movement, snapshot.occupancy uses the
+roadside camera reading when available and falls back to the SUMO loop detector
+where the camera has no ROI or is offline (see snapshot.occupancy_sources).
+expert_advice is computed from this fused occupancy. Null means unknown demand,
+never zero demand. Use get_camera_observation for vehicle counts, classes, and
+flow_per_min.
 """,
 }
 
@@ -83,21 +84,31 @@ class CameraAwareToolsAdapter(TSCToolsAdapter):
             snapshot["occupancy_source"] = "camera"
             snapshot["expert_advice"] = {"method": "MP", **self._get_phase_recommendation()}
         else:
-            snapshot["occupancy_source"] = "detector"
+            fused, sources = fuse_occupancy(snapshot["occupancy"], camera)
+            snapshot["occupancy"] = fused
+            snapshot["occupancy_sources"] = sources
+            snapshot["occupancy_source"] = "fused"
+            snapshot["expert_advice"] = {"method": "MP", **self._get_phase_recommendation()}
         self.cache["snapshot"] = snapshot
         return deepcopy(snapshot)
 
     def _get_phase_recommendation(self) -> dict:
-        if self.observation_source != "camera":
-            return super()._get_phase_recommendation()
         if "recommendation" not in self.cache:
             phase_movements = mp_phase_movements(self.env)
-            best, scores = max_pressure(phase_movements, camera_occupancy(self._camera()))
+            camera = self._camera()
+            if self.observation_source == "camera":
+                occ = camera_occupancy(camera)
+                src = "camera"
+            else:
+                base = super().get_traffic_snapshot()["occupancy"]
+                occ, _ = fuse_occupancy(base, camera)
+                src = "fused"
+            best, scores = max_pressure(phase_movements, occ)
             self.cache["recommendation"] = {
                 "phase_scores": {f"Phase-{phase}": score for phase, score in scores.items()},
                 "recommended_phase": f"Phase-{best}",
                 "recommended_movements": phase_movements.get(str(best), []),
-                "occupancy_source": "camera",
+                "occupancy_source": src,
             }
         return self.cache["recommendation"]
 
