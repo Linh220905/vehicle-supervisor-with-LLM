@@ -21,6 +21,7 @@ from la_light.runtime import PROJECT_ROOT
 from la_light.service.config import RunConfig, RunSummary
 from la_light.service.controllers import Controller, DecisionContext, DecisionResult, build_controller, mp_phase
 from la_light.service.messages import build_state, build_static, message
+from la_light.service.safety import SafetyGuard
 
 EventCallback = Callable[[dict], None]
 
@@ -233,6 +234,7 @@ class SimulationSession:
             phase_num = getattr(env, "_la_phase_num", None) or len(env.get_signal_phase_structure())
             tripinfo = getattr(env.unwrapped, "trip_info", None)
             self.controller.setup(env)
+            safety = SafetyGuard(phase_num=phase_num)
             self._emit("run.static", build_static(env, cfg.scenario, cfg.controller, cfg.observation_source))
             phase_id, done = 0, False
             while not done:
@@ -276,7 +278,23 @@ class SimulationSession:
                         "event.alert",
                         _alert("warning", "LLM_FALLBACK", result.explanation, {"step": counters["steps"]}),
                     )
-                phase_id = result.phase_id
+                det_states = state["detector_state"]
+                all_det_failed = bool(det_states) and all(s != "Work" for s in det_states.values())
+                cam_offline = state["camera"] is not None and state["camera"].get("status") == "offline"
+                all_inputs_lost = (
+                    cam_offline if cfg.observation_source == "camera" else (all_det_failed and cam_offline)
+                )
+                guard = safety.enforce(
+                    result.phase_id,
+                    phase_id,
+                    sim_time,
+                    all_inputs_lost=all_inputs_lost,
+                    is_override=override is not None,
+                )
+                phase_id = guard.phase_id
+                explanation = result.explanation
+                if guard.warnings:
+                    explanation = f"{explanation} [SafetyGuard: {'; '.join(guard.warnings)}]"
                 self._emit(
                     "step.decision",
                     {
@@ -284,7 +302,7 @@ class SimulationSession:
                         "sim_time": float(sim_time),
                         "phase_id": phase_id,
                         "source": result.source,
-                        "explanation": result.explanation,
+                        "explanation": explanation,
                         "mp_phase_id": result.mp_phase_id,
                         "matches_mp": None if result.mp_phase_id is None else phase_id == result.mp_phase_id,
                         "tool_calls": result.tool_calls,
