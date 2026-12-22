@@ -141,3 +141,31 @@ def test_emergency_light_benchmark_accuracy():
         else:
             tn += 1
     assert (tp, fp, tn, fn) == (5, 0, 5, 0)
+
+
+def test_front_region_is_opt_in_and_finds_grille_strobes():
+    """A strobe in the grille (rows 45-85 % of the box) is only seen with regions=("roof", "front")."""
+    rng = np.random.default_rng(1)
+    det = Detection(10, 10, 70, 90, label="emergency", confidence=0.9, track_id=1)
+    frames = []
+    for i in range(15):
+        frame = _make_frame(rng, noise=6)
+        if (i // 2) % 2 == 0:
+            frame[50:70, 25:55] = (250, 40, 20)  # blue LED block in the grille
+        frames.append(frame)
+    default, both = EmergencyLightDetector(), EmergencyLightDetector(regions=("roof", "front"))
+    for frame in frames:
+        status_default = default.update(frame, [det])[0]
+        status_both = both.update(frame, [det])[0]
+    assert not status_default.is_flashing
+    assert status_both.is_flashing and status_both.region == "front"
+
+
+def test_forget_drops_histories_of_ended_tracks():
+    detector = EmergencyLightDetector(regions=("roof", "front"))
+    frame = _make_frame(np.random.default_rng(2))
+    detector.update(
+        frame, [Detection(10, 10, 70, 90, "emergency", 0.9, 1), Detection(10, 10, 70, 90, "emergency", 0.9, 2)]
+    )
+    detector.forget({2})
+    assert {k[0] for k in detector._history} == {2}
