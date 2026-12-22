@@ -19,7 +19,16 @@ from loguru import logger
 
 from la_light.runtime import PROJECT_ROOT
 from la_light.service.config import RunConfig, RunSummary
-from la_light.service.controllers import Controller, DecisionContext, DecisionResult, build_controller, mp_phase
+from la_light.service.controllers import (
+    OCCUPANCY_CONTROLLERS,
+    CameraOfflineRotation,
+    Controller,
+    DecisionContext,
+    DecisionResult,
+    build_controller,
+    camera_offline,
+    mp_phase,
+)
 from la_light.service.messages import build_state, build_static, message
 
 EventCallback = Callable[[dict], None]
@@ -187,6 +196,7 @@ class SimulationSession:
         self.controller = controller or build_controller(config)
         self.control = SessionControl()
         self.alerts = AlertTracker()
+        self.offline_rotation = CameraOfflineRotation()
 
     # ---- thread-safe controls -------------------------------------------------
     def pause(self) -> None:
@@ -267,7 +277,10 @@ class SimulationSession:
                         mp_phase_id=mp_phase(env, phase_num, cfg.observation_source, camera),
                     )
                     counters["overrides"] += 1
+                elif self.controller.name in OCCUPANCY_CONTROLLERS and camera_offline(cfg.observation_source, camera):
+                    result = self.offline_rotation.decide(sim_time, phase_id, phase_num)
                 else:
+                    self.offline_rotation.reset()
                     result = self.controller.decide(ctx)
                 counters["llm"] += result.source == "llm"
                 if result.source == "traditional_fallback":

@@ -1,6 +1,6 @@
 # Kiến trúc hệ thống
 
-Sơ đồ: [thành phần](diagrams/component.puml) · [lớp](diagrams/class.puml) · [ERD](diagrams/erd.puml) · tuần tự [UC06](diagrams/seq_start_run.puml), [UC08](diagrams/seq_live_monitor.puml), [UC09](diagrams/seq_override.puml)
+Sơ đồ: [use case](diagrams/use_case.puml) · [thành phần](diagrams/component.puml) · [lớp](diagrams/class.puml) · [ERD](diagrams/erd.puml) · tuần tự [UC06](diagrams/seq_start_run.puml), [UC08](diagrams/seq_live_monitor.puml), [UC09](diagrams/seq_override.puml) · activity [một bước quyết định](diagrams/activity_decision_step.puml), [UC06](diagrams/activity_start_run.puml) · trạng thái [lần chạy](diagrams/state_run.puml), [đèn và camera](diagrams/state_signal_camera.puml)
 
 ## 1. Các tầng
 
@@ -14,7 +14,7 @@ backend/app (FastAPI, 1 tiến trình)
    ▼                                     ▼
 la_light/service                      vision/
    SimulationSession | MockSession       CameraPipeline: FrameSource → VehicleDetector → LaneCounter
-   Controllers (LLM/MP/FixTime/Manual)   (detector "custom" = model của nhóm)
+   Controllers (LLM/MP/FixTime/Manual)   (detector "custom" = YOLO12m của nhóm)
    CameraAwareToolsAdapter
    ▼
 la_light (lõi LA-Light có sẵn, không sửa)
@@ -47,11 +47,15 @@ Quy tắc: không luồng nào ngoài `run-<id>` được chạm vào SUMO. Came
 2. `build_state()` tạo `IntersectionState` → phát `step.state`; `AlertTracker` so với bước trước → phát `event.alert` khi có thay đổi.
 3. Nếu có lệnh ép pha thì dùng pha đó; ngược lại `controller.decide()`:
    - **LLM:** snapshot (occupancy, sự kiện, lời khuyên MP) → agent ReAct gọi tool → JSON `{decision, explanation}`. Sai định dạng → nhắc lại một lần → vẫn sai thì dùng MP.
-   - **Camera mode:** occupancy và MP tính từ camera; **fused:** occupancy từ cảm biến, camera là thông tin bổ sung.
-4. Phát `step.decision` → `RunManager` ghi `run_steps` → `env.step(phase)`.
+   - **Camera mode:** occupancy và MP tính từ camera; **fused:** hướng nào camera có số liệu thì dùng camera, còn lại dùng cảm biến (`fuse_occupancy`); MP dự phòng tính từ cảm biến.
+4. Phát `step.decision` → `RunManager` ghi `run_steps` → `env.step(phase)`. TransSimHub (`choose_next_phase`) chèn 3 giây vàng + đỏ nếu pha đổi, rồi giữ pha xanh trong `delta_time` (5 giây; đèn cố định: thời gian xanh cấu hình).
 5. Kết thúc: đọc `tripinfo.xml` bằng `analyze_tsc_results.summarize_tripinfo` → `run.summary`.
 
-## 4. Quyết định thiết kế
+## 4. Ràng buộc an toàn
+
+Bộ điều khiển **chỉ chọn chỉ số pha**, không bật từng đèn. Pha lấy từ mạng SUMO, mỗi pha là tổ hợp hướng không xung đột, nên không có cách nào để hai hướng xung đột cùng xanh. Pha ngoài `0..phase_num-1` bị chặn: LLM sai thì nhắc lại một lần rồi dùng MP; ép pha sai thì trả `INVALID_PHASE`. Đổi pha luôn qua 3 giây vàng + đỏ. Chế độ suy giảm: camera không có khung mới quá 3 giây thì `offline` (`fused` chuyển sang cảm biến); LLM lỗi hoặc hết 10 giây thì dùng MP trong cùng bước. Chi tiết: SRS mục 2.5, sơ đồ `state_signal_camera.puml`.
+
+## 5. Quyết định thiết kế
 
 | # | Quyết định | Lý do |
 |---|---|---|
@@ -64,14 +68,15 @@ Quy tắc: không luồng nào ngoài `run-<id>` được chạm vào SUMO. Came
 | D7 | ROI lưu tọa độ chuẩn hóa 0..1 | Không phụ thuộc độ phân giải camera |
 | D8 | Max-Pressure của chế độ camera dùng cùng tập hướng với lõi (`phase2movements`) | Nhất quán với MP gốc; ở 3way hướng rẽ phải "nhường đường" không được tính |
 | D9 | Ở `SIM_MODE=real`, nạp `libsumo` trước khi mở SQLite | Trên Windows, `sqlite3.dll` của Python cũ hơn bản SUMO cần; nạp sai thứ tự thì libsumo lỗi DLL |
+| D10 | Vai trò `supervisor` dùng chung dependency `control_or_admin` với operator cho pause/resume/stop/hủy ép pha | Tách quyền "ngắt hệ thống" khỏi quyền "điều khiển đèn" mà không thêm bảng quyền |
 
-## 5. Bảo mật
+## 6. Bảo mật
 - Mật khẩu: bcrypt. Token: JWT HS256, hết hạn sau `JWT_EXPIRE_MINUTES`.
 - API key LLM: mã hóa Fernet; API không bao giờ trả lại key.
 - Thẻ `<img>` cần `?token=` vì không gửi được header. Chấp nhận được cho mạng nội bộ; khi triển khai công khai nên dùng cookie HttpOnly.
 - File sự kiện: tên chỉ gồm `[A-Za-z0-9_-]`, đường dẫn bị giới hạn trong `scenarios/<kịch bản>/events`, nên không thể ghi hay đọc ra ngoài thư mục này.
 
-## 6. Triển khai
+## 7. Triển khai
 - **Phát triển:** `uvicorn backend.app.main:app --reload` + `npm run dev` (Vite proxy `/api`, `/ws`).
 - **Demo / sản phẩm:** `docker compose up --build`: một container phục vụ cả API và frontend đã build. Dữ liệu nằm ở volume `/data`.
 - **SUMO thật:** `pip install -r requirements-sim.txt`, đặt `SUMO_HOME`, `SIM_MODE=real` (Docker: `INSTALL_SUMO=true`).

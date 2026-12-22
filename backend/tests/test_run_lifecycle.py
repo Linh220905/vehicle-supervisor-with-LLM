@@ -90,6 +90,31 @@ def test_preview_left_running_survives_the_run(client, admin):
     client.post(f"/api/cameras/{camera['id']}/preview/stop", headers=admin)
 
 
+def test_camera_used_by_the_active_run_cannot_be_changed(client, admin, settings):
+    """Editing, deleting or stopping the camera of the active run returns 409 CAMERA_IN_USE."""
+    settings.mock_step_seconds = 0.03
+    camera = client.post("/api/cameras", json=CAMERA, headers=admin).json()
+    run = client.post(
+        "/api/runs",
+        json={**RUN, "num_seconds": 3000, "observation_source": "fused", "camera_id": camera["id"]},
+        headers=admin,
+    ).json()
+    wait_for_status(client, admin, run["id"], ("running",))
+    attempts = [
+        client.patch(f"/api/cameras/{camera['id']}", json={"name": "renamed"}, headers=admin),
+        client.delete(f"/api/cameras/{camera['id']}", headers=admin),
+        client.post(f"/api/cameras/{camera['id']}/preview/stop", headers=admin),
+    ]
+    for response in attempts:
+        assert response.status_code == 409 and response.json()["error"]["code"] == "CAMERA_IN_USE"
+    assert client.get(f"/api/cameras/{camera['id']}", headers=admin).json()["name"] == "cam"
+    client.post(f"/api/runs/{run['id']}/stop", headers=admin)
+    wait_for_status(client, admin, run["id"])
+    # Once the run is over the same edit goes through.
+    edited = client.patch(f"/api/cameras/{camera['id']}", json={"name": "renamed"}, headers=admin)
+    assert edited.status_code == 200 and edited.json()["name"] == "renamed"
+
+
 def test_camera_is_stopped_when_the_run_cannot_start(settings):
     def broken_builder(config, on_event):
         raise ValueError("bad config")

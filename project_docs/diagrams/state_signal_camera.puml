@@ -1,0 +1,46 @@
+@startuml state_signal_camera
+title Sơ đồ trạng thái - Đèn tín hiệu và camera
+hide empty description
+
+state "Đèn tín hiệu tại nút giao (TransSimHub choose_next_phase)" as Signal {
+  [*] --> Xanh_P0
+  state "Xanh pha k" as Xanh_P0
+  Xanh_P0 : chỉ các hướng không xung đột của pha k được xanh
+  Xanh_P0 : giữ ít nhất delta_time = 5 giây\n(đèn cố định: thời gian xanh cấu hình, ≥ 4 giây)
+  state "Vàng + đỏ (k → j)" as Vang
+  Vang : 3 giây (yellow_time)
+  Xanh_P0 --> Xanh_P0 : quyết định = k\n(giữ pha, thêm 5 giây)
+  Xanh_P0 --> Vang : quyết định = j ≠ k\n(0 ≤ j < số pha)
+  Vang --> Xanh_P0 : sau 3 giây, pha hiện tại = j
+}
+
+note right of Signal
+  Quyết định ngoài 0..số pha-1 không bao giờ tới đây:
+  - LLM sai → nhắc lại 1 lần → Max-Pressure
+  - Ép pha sai → INVALID_PHASE (400)
+  Vì vậy không có trạng thái hai hướng
+  xung đột cùng xanh.
+end note
+
+state "Camera (CameraPipeline)" as Camera {
+  [*] --> ok : khung hình đầu tiên
+  ok : đếm xe bằng YOLO bình thường
+  degraded : FPS < 50% target_fps\nvẫn dùng số liệu
+  offline : không có khung mới > 3 giây\nmovements rỗng
+  ok --> degraded : FPS giảm
+  degraded --> ok : FPS hồi phục
+  ok --> offline : mất hình > 3 giây
+  degraded --> offline : mất hình > 3 giây
+  offline --> ok : có khung hình mới\n(RTSP thử nối lại mỗi 5 giây)
+}
+
+note right of Camera
+  Khi chuyển sang offline:
+  - phát cảnh báo CAMERA_OFFLINE một lần
+  - fused: mọi hướng dùng cảm biến SUMO
+  - camera (không có cảm biến): LLM và Max-Pressure
+    luân phiên pha, mỗi pha xanh 20 giây
+    (nguồn fixtime), cho tới khi camera có hình lại
+  - mô phỏng KHÔNG dừng
+end note
+@enduml

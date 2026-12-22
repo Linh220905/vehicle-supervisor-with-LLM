@@ -69,7 +69,7 @@ Fixed-time signals and classic algorithms such as Max-Pressure handle unusual si
 Full version (Vietnamese): [project_docs/SRS.md](project_docs/SRS.md).
 
 **Actors:**
-- Users: Admin, Operator, Viewer.
+- Users: Admin, Operator, Supervisor, Viewer.
 - External systems: LLM service, SUMO, Camera.
 
 | ID | Use case | Actor |
@@ -80,13 +80,14 @@ Full version (Vietnamese): [project_docs/SRS.md](project_docs/SRS.md).
 | UC04 | Manage cameras, draw ROIs, preview | Admin (preview: Operator) |
 | UC05 | Manage event scenarios | Operator |
 | UC06 | Create and start a run | Operator |
-| UC07 | Pause, resume, stop a run | Operator |
+| UC07 | Pause, resume, stop a run | Supervisor |
 | UC08 | Live monitoring | Viewer |
-| UC09 | Manual override (force a phase for N steps) | Operator |
+| UC09 | Manual override (force a phase for N steps; cancel: Supervisor) | Operator |
 | UC10 | History and step-by-step replay | Viewer |
 | UC11 | Compare runs, export CSV/JSON | Viewer |
+| UC12 | Manage intersection locations on the map | Admin |
 
-Functional requirements FR01 to FR13 and non-functional requirements NFR01 to NFR08, each with its test cases, are in sections 4 and 5 of the SRS. The requirement that matters most for multi-agent work is **NFR01**: everything must run in mock mode, without SUMO, an LLM or a GPU.
+Functional requirements FR-01 to FR-17 and non-functional requirements NFR-01 to NFR-12, each with its test cases, are in sections 4 and 5 of the SRS. The requirement that matters most for multi-agent work is **NFR-01**: everything must run in mock mode, without SUMO, an LLM or a GPU.
 
 ---
 
@@ -404,7 +405,7 @@ Detailed status is in [project_docs/handoff/](project_docs/handoff/).
 | T15 | A4 | Live monitoring page | Done |
 | T16 | A2 | Simulated camera and detector, LaneCounter | Done |
 | T20 | A1 | `SimulationSession` and controllers | Done |
-| T21 | A1 | Rewrite `run_*.py` on top of the session | Not done: CLI kept unchanged so the research code is untouched (NFR06) |
+| T21 | A1 | Rewrite `run_*.py` on top of the session | Not done: CLI kept unchanged so the research code is untouched (NFR-06) |
 | T22 | A1 | Thread-safe pause, resume, stop, override | Done |
 | T23 | A3 | `SIM_MODE=real`, step persistence, `/steps` | Done |
 | T24 | A3 | LLM configurations (encrypted keys), connection test, scenario and event API | Done |

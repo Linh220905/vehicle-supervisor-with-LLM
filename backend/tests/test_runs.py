@@ -97,6 +97,13 @@ def test_invalid_runs(client, admin, payload, code):
     assert response.json()["error"]["code"] == code
 
 
+def test_fixtime_green_below_minimum_is_rejected(client, admin):
+    """NFR-12: a fixed-time green under 4 s is refused before the run is created."""
+    payload = {**RUN, "controller": "fixtime", "fixtime_green_seconds": 3}
+    assert client.post("/api/runs", json=payload, headers=admin).status_code == 422
+    assert client.get("/api/health").json()["active_run_id"] is None
+
+
 def test_llm_run_in_mock_mode_without_profile(client, admin):
     run = client.post("/api/runs", json={**RUN, "controller": "llm"}, headers=admin).json()
     done = wait_for_status(client, admin, run["id"])

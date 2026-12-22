@@ -165,6 +165,9 @@ def update_camera(
     user: User = Depends(admin_only),
 ) -> CameraOut:
     camera = _get(db, camera_id)
+    # Saving restarts the camera pipeline: mid-run that drops frames (CAMERA_OFFLINE) and
+    # swaps ROIs halfway through the experiment, so edits wait until the run ends.
+    _ensure_not_in_use(ctx, db, camera_id)
     for key, value in body.model_dump(exclude_unset=True, exclude={"rois"}).items():
         if value is not None:
             setattr(camera, key, value)

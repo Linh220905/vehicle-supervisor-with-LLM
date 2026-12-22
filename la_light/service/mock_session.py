@@ -12,6 +12,7 @@ import time
 from collections.abc import Callable
 
 from la_light.service.config import RunConfig, RunSummary
+from la_light.service.controllers import OCCUPANCY_CONTROLLERS, CameraOfflineRotation, camera_offline
 from la_light.service.messages import camera_occupancy, max_pressure, message
 from la_light.service.session import AlertTracker, SessionControl, _alert
 
@@ -101,7 +102,7 @@ def mock_static(scenario: str, controller: str, observation_source: str) -> dict
 
 
 class MockSession:
-    """Drop-in replacement for SimulationSession (README_DOAN.md, NFR01)."""
+    """Drop-in replacement for SimulationSession (README_DOAN.md, NFR-01)."""
 
     def __init__(
         self,
@@ -120,6 +121,7 @@ class MockSession:
         self.rng = random.Random(seed)
         self.control = SessionControl()
         self.alerts = AlertTracker()
+        self.offline_rotation = CameraOfflineRotation()
 
     def pause(self) -> None:
         self.control.pause()
@@ -235,10 +237,17 @@ class MockSession:
             override = self.control.take_override()
             tool_calls: list[dict] = []
             llm_latency = 0.0
+            offline = cfg.controller in OCCUPANCY_CONTROLLERS and camera_offline(cfg.observation_source, camera)
+            if not offline:
+                self.offline_rotation.reset()
             if override is not None:
                 new_phase, source = override["phase_id"] % phase_num, "manual_override"
                 explanation = f"Operator override by {override['user_id']}"
                 counters["overrides"] += 1
+            elif offline:  # same fixed-cycle fallback as SimulationSession
+                fallback = self.offline_rotation.decide(sim_time, phase_id, phase_num)
+                new_phase, source, explanation = fallback.phase_id, fallback.source, fallback.explanation
+                mp_phase_id = None  # every reading is missing, so the MP score means nothing
             elif cfg.controller == "fixtime":
                 new_phase, source = counters["steps"] % phase_num, "fixtime"
                 explanation = f"Fixed cycle, {delta}s green per phase."
@@ -285,7 +294,7 @@ class MockSession:
                     "source": source,
                     "explanation": explanation,
                     "mp_phase_id": mp_phase_id,
-                    "matches_mp": phase_id == mp_phase_id,
+                    "matches_mp": None if mp_phase_id is None else phase_id == mp_phase_id,
                     "tool_calls": tool_calls,
                     "llm_latency_ms": llm_latency,
                     "decision_latency_ms": llm_latency + 3.0,

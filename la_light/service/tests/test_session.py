@@ -146,6 +146,42 @@ def test_llm_api_error_falls_back_to_mp(fake_env, fake_llm_factory):
     assert any(e["type"] == "event.alert" and e["data"]["code"] == "LLM_FALLBACK" for e in events)
 
 
+INVALID_REPLIES = [
+    pytest.param('{"decision": 9, "explanation": "phase 9 does not exist"}', id="phase-out-of-range"),
+    pytest.param("I would turn the lights green for the north.", id="no-json"),
+]
+
+
+@pytest.mark.parametrize("invalid", INVALID_REPLIES)
+def test_llm_invalid_phase_is_retried_once_without_tools(invalid, fake_env, fake_llm_factory, ws_validator):
+    """TC-SAFE-01b, FR-10.2: an invalid answer gets one tool-less reminder; a valid retry is used."""
+    llm, factory = fake_llm_factory(
+        [invalid, '{"decision": 1, "explanation": "Corrected."}'] + ['{"decision": 3, "explanation": "ok"}'] * 10
+    )
+    config = make_config(controller="llm", llm=llm_settings())
+    _, summary, events = run_with_fake_env(config, fake_env, LLMController(config.llm, client_factory=factory))
+    first = next(e["data"] for e in events if e["type"] == "step.decision")
+    assert first["phase_id"] == 1 and first["source"] == "llm"
+    assert "tools" in llm.requests[0] and "tools" not in llm.requests[1]  # the reminder allows no tool calls
+    assert fake_env.actions[0] == 1 and summary.fallbacks == 0
+    for event in events:
+        ws_validator.validate(event)
+
+
+@pytest.mark.parametrize("invalid", INVALID_REPLIES)
+def test_llm_invalid_phase_twice_falls_back_to_mp(invalid, fake_env, fake_llm_factory):
+    """TC-SAFE-01b, FR-10.2, FR-16.2: still invalid after the reminder -> Max-Pressure, never phase 9."""
+    llm, factory = fake_llm_factory([invalid, invalid] + ['{"decision": 0, "explanation": "ok"}'] * 10)
+    config = make_config(controller="llm", llm=llm_settings())
+    _, summary, events = run_with_fake_env(config, fake_env, LLMController(config.llm, client_factory=factory))
+    first = next(e["data"] for e in events if e["type"] == "step.decision")
+    assert first["source"] == "traditional_fallback" and first["phase_id"] == 3  # FakeEnv MP = Phase-3
+    assert len(llm.requests) == 2 + (summary.steps - 1)  # exactly one reminder, then one call per later step
+    assert fake_env.actions[0] == 3 and all(0 <= a < fake_env._la_phase_num for a in fake_env.actions)
+    alerts = [e["data"] for e in events if e["type"] == "event.alert" and e["data"]["code"] == "LLM_FALLBACK"]
+    assert summary.fallbacks == 1 and len(alerts) == 1 and alerts[0]["details"]["step"] == 0
+
+
 def camera_obs(status="ok"):
     return {
         "camera_id": "cam_1",
@@ -188,11 +224,87 @@ def test_camera_offline_alert(fake_env):
     assert codes.count("CAMERA_OFFLINE") == 1
 
 
+def offline_then(ok_after: int):
+    """Camera provider that is offline for the first `ok_after` calls, then sees traffic."""
+    calls = {"n": 0}
+
+    def provider():
+        calls["n"] += 1
+        return camera_obs("offline" if calls["n"] <= ok_after else "ok")
+
+    return provider
+
+
+def test_camera_mode_cycles_phases_while_camera_offline(ws_validator):
+    """TC-SAFE-08: camera-only run, camera lost -> fixed 20 s greens in turn instead of MP stuck on phase 0."""
+    env = FakeEnv(steps=10)  # one decision every 5 s
+    config = make_config(observation_source="camera", camera_observation_provider=lambda: camera_obs("offline"))
+    _, summary, events = run_with_fake_env(config, env)
+    assert env.actions == [0, 0, 0, 0, 1, 1, 1, 1, 2, 2]
+    decisions = [e["data"] for e in events if e["type"] == "step.decision"]
+    assert all(d["source"] == "fixtime" and d["mp_phase_id"] is None for d in decisions)
+    assert "Camera offline" in decisions[0]["explanation"]
+    codes = [e["data"]["code"] for e in events if e["type"] == "event.alert"]
+    assert codes.count("CAMERA_OFFLINE") == 1 and summary.status == "finished"
+    for event in events:
+        ws_validator.validate(event)
+
+
+def test_camera_offline_rotation_skips_the_llm_and_ends_when_the_camera_returns(fake_env, fake_llm_factory):
+    llm, factory = fake_llm_factory(['{"decision": 2, "explanation": "Camera back."}'] * 10)
+    provider = offline_then(ok_after=4)
+    config = make_config(
+        controller="llm", llm=llm_settings(), observation_source="camera", camera_observation_provider=provider
+    )
+    controller = LLMController(config.llm, "camera", provider, client_factory=factory)
+    _, _, events = run_with_fake_env(config, fake_env, controller)
+    sources = [e["data"]["source"] for e in events if e["type"] == "step.decision"]
+    assert sources == ["fixtime"] * 4 + ["llm"] * 2
+    assert fake_env.actions[-2:] == [2, 2]
+    assert len(llm.requests) == 2  # the LLM is only asked once the camera is back
+
+
+def test_camera_offline_rotation_only_applies_to_camera_mode():
+    """Fused falls back to detectors and fixed-time/manual keep their own rule, so none of them rotate."""
+    offline = lambda: camera_obs("offline")  # noqa: E731
+    env = FakeEnv(steps=6)
+    _, _, events = run_with_fake_env(make_config(observation_source="fused", camera_observation_provider=offline), env)
+    assert {e["data"]["source"] for e in events if e["type"] == "step.decision"} == {"maxpressure"}
+    env = FakeEnv(steps=6)
+    config = make_config(controller="manual", observation_source="camera", camera_observation_provider=offline)
+    _, _, events = run_with_fake_env(config, env)
+    assert {e["data"]["source"] for e in events if e["type"] == "step.decision"} == {"manual"}
+
+
+def test_mock_session_cycles_phases_while_camera_offline(ws_validator):
+    events = []
+    config = make_config(
+        observation_source="camera", num_seconds=200, camera_observation_provider=lambda: camera_obs("offline")
+    )
+    MockSession(config, events.append, step_seconds=0).run()
+    decisions = [e["data"] for e in events if e["type"] == "step.decision"]
+    assert all(d["source"] == "fixtime" and d["matches_mp"] is None for d in decisions)
+    assert len({d["phase_id"] for d in decisions}) == 4  # every 4way phase gets a green
+    for event in events:
+        ws_validator.validate(event)
+
+
 def test_config_validation():
     with pytest.raises(ValueError):
         make_config(controller="llm").validate()
     with pytest.raises(ValueError):
         make_config(observation_source="camera").validate()
+
+
+@pytest.mark.parametrize(("green", "valid"), [(3, False), (4, True), (3599, True), (3600, False)])
+def test_fixtime_green_respects_minimum_green(green, valid):
+    """NFR-12: a fixed-time green lasts 4-3599 s (TransSimHub needs more than the 3 s yellow)."""
+    config = make_config(controller="fixtime", fixtime_green_seconds=green)
+    if valid:
+        config.validate()
+    else:
+        with pytest.raises(ValueError, match="between 4 and 3599"):
+            config.validate()
 
 
 @pytest.mark.parametrize("controller", ["llm", "maxpressure", "fixtime", "manual"])
