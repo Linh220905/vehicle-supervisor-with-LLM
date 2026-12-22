@@ -380,7 +380,7 @@ Mỗi vai trò có thể là một AI agent hoặc một thành viên trong nhó
    - Trong `__init__(model_path, confidence, **options)`, load model.
    - Trong `detect(frame)`, trả về `list[Detection]` với toạ độ pixel.
    - Có ví dụ ở [project_docs/user_manual.md](project_docs/user_manual.md) mục 4.
-2. Đặt trọng số trong `models/` (hai model `yolo12m_street_v5.pt` và `traffic_best.pt` đã có sẵn trong repo; file `.pt` mới cần thêm vào git) và khai báo `VISION_MODEL_PATH` trong `.env`. Nếu model cần thư viện riêng (ví dụ `ultralytics`), thêm vào `backend/requirements.txt` và ghi lại trong handoff A2.
+2. Đặt trọng số trong `models/` (các model `yolo12m_street_v6.pt` (mặc định), `yolo12m_street_v5.pt` và `traffic_best.pt` có sẵn trong `models/`; file `.pt` mới cần thêm vào git) và khai báo `VISION_MODEL_PATH` trong `.env`. Nếu model cần thư viện riêng (ví dụ `ultralytics`), thêm vào `backend/requirements.txt` và ghi lại trong handoff A2.
 3. Kiểm tra:
    - Chạy `python -m vision.check_detector anh.jpg`.
    - Trên giao diện: vào trang Camera, chọn bộ nhận diện `custom`, bấm Xem trước.

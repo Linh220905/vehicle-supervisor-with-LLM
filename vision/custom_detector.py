@@ -2,8 +2,13 @@
 
 Models
 ------
-Both trained in the sibling `camera-perception` project:
-- `models/yolo12m_street_v5.pt` (default when present): YOLO12m fine-tuned on Vietnamese street video
+All trained in the sibling `camera-perception` project:
+- `models/yolo12m_street_v6.pt` (default when present): v5 fine-tuned further with 40 generated
+  Vietnamese CCTV ambulance images (hand-checked labels). 5 classes, 960 px. On IMG_9472 at 960 px:
+  F1 0.822, mAP50 0.880 (at 1280 px: 0.859 / 0.895); on 10 held-out ambulance images it finds 10/10
+  as emergency (conf 0.90-0.98) where v5 found 8/10 (2 called bus). It also calls some box trucks
+  emergency at conf <= 0.58, hence `emergency_confidence` 0.7 below.
+- `models/yolo12m_street_v5.pt`: YOLO12m fine-tuned on Vietnamese street video
   shot from footbridges, plus Open Images photos for bus/truck/emergency. 5 classes
   `car, motorcycle, bus, truck, emergency`, trained at 960 px. On the held-out video IMG_9472
   (hand-checked labels) at 960 px: F1 0.813, mAP50 0.866, ~17 ms per 1080p frame (RTX 5060 Ti).
@@ -33,6 +38,10 @@ detector_options (all optional, set per camera)
 - max_box_frac  drop boxes larger than this fraction of the frame (0.35): on unseen scenes the
                 model may call big structures (a bus-station roof) a "bus"; raise it for close-ups
 - classes       keep only these labels, e.g. ["car", "motorcycle"] (default: all)
+- emergency_confidence  minimum confidence for an "emergency" box (0.7), above the camera's general
+                confidence: a false emergency gives a lane priority. A weaker emergency box is
+                counted as a truck (on IMG_9472 they were all box/tanker trucks), or dropped
+                when another box of the same vehicle overlaps it (IoU > 0.5).
 """
 
 from __future__ import annotations
@@ -45,9 +54,15 @@ import numpy as np
 from vision.types import Detection
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-MODEL_CANDIDATES = (REPO_ROOT / "models" / "yolo12m_street_v5.pt", REPO_ROOT / "models" / "traffic_best.pt")
+MODEL_CANDIDATES = (
+    REPO_ROOT / "models" / "yolo12m_street_v6.pt",
+    REPO_ROOT / "models" / "yolo12m_street_v5.pt",
+    REPO_ROOT / "models" / "traffic_best.pt",
+)
 DEFAULT_MODEL_PATH = next((p for p in MODEL_CANDIDATES if p.exists()), MODEL_CANDIDATES[-1])
 DEFAULT_IMGSZ = 640
+DEFAULT_EMERGENCY_CONFIDENCE = 0.7  # v6: real ambulances 0.90-0.98, false ones (box trucks) <= 0.58
+WEAK_EMERGENCY_LABEL = "truck"  # what the weak "emergency" boxes on IMG_9472 really were
 
 # Source-dataset names -> the labels the rest of SmartLight counts (CameraObservation.classes).
 LABEL_ALIASES = {
@@ -84,7 +99,7 @@ def resolve_model_path(model_path: str | Path | None) -> Path:
             path = REPO_ROOT / path
     if not path.exists():
         raise FileNotFoundError(
-            f"Detector weights not found: {path}. Copy the trained model to models/yolo12m_street_v5.pt "
+            f"Detector weights not found: {path}. Copy the trained model to models/yolo12m_street_v6.pt "
             "or set VISION_MODEL_PATH (see vision/custom_detector.py)."
         )
     return path
@@ -111,6 +126,7 @@ class CustomDetector:
         track: bool = False,
         max_box_frac: float = 0.35,
         classes: list[str] | None = None,
+        emergency_confidence: float = DEFAULT_EMERGENCY_CONFIDENCE,
         **_: object,
     ) -> None:
         path = resolve_model_path(model_path)
@@ -127,6 +143,7 @@ class CustomDetector:
         self.iou, self.device, self.half = float(iou), device, bool(half)
         self.track = bool(track)
         self.max_box_frac = float(max_box_frac)
+        self.emergency_confidence = float(emergency_confidence)
         self.labels = {int(i): normalize_label(name) for i, name in self.model.names.items()}
         self.keep = {normalize_label(c) for c in classes} if classes else None
         self._lock = threading.Lock()  # one camera thread per detector, but check_detector/tests may share it
@@ -154,13 +171,19 @@ class CustomDetector:
         conf = boxes.conf.cpu().numpy()
         ids = boxes.id.cpu().numpy().astype(int) if getattr(boxes, "id", None) is not None else [None] * len(cls)
         max_area = self.max_box_frac * float(frame.shape[0] * frame.shape[1])
-        detections = []
+        detections: list[Detection] = []
+        weak: list[int] = []  # indices of emergency boxes below emergency_confidence, now trucks
         for (x1, y1, x2, y2), c, p, track_id in zip(xyxy, cls, conf, ids, strict=True):
             label = self.labels.get(int(c), str(c))
+            is_weak = label == "emergency" and p < self.emergency_confidence
+            if is_weak:
+                label = WEAK_EMERGENCY_LABEL
             if self.keep is not None and label not in self.keep:
                 continue
             if (x2 - x1) * (y2 - y1) > max_area:
                 continue
+            if is_weak:
+                weak.append(len(detections))
             detections.append(
                 Detection(
                     float(x1),
@@ -172,4 +195,17 @@ class CustomDetector:
                     track_id=None if track_id is None else int(track_id),
                 )
             )
+        if weak:  # NMS is per class: drop a weak emergency box that duplicates another box of the vehicle
+            others = [d for i, d in enumerate(detections) if i not in weak]
+            duplicate = {i for i in weak if any(_iou(detections[i], o) > 0.5 for o in others)}
+            detections = [d for i, d in enumerate(detections) if i not in duplicate]
         return detections
+
+
+def _iou(a: Detection, b: Detection) -> float:
+    w = min(a.x2, b.x2) - max(a.x1, b.x1)
+    h = min(a.y2, b.y2) - max(a.y1, b.y1)
+    if w <= 0 or h <= 0:
+        return 0.0
+    inter = w * h
+    return inter / ((a.x2 - a.x1) * (a.y2 - a.y1) + (b.x2 - b.x1) * (b.y2 - b.y1) - inter)

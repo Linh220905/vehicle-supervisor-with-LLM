@@ -38,7 +38,7 @@ import time, numpy as np, torch
 from ultralytics import YOLO
 assert torch.cuda.is_available(), 'PyTorch cannot see the GPU'
 print('torch', torch.__version__, 'CUDA', torch.version.cuda, '->', torch.cuda.get_device_name(0))
-model = YOLO('models/yolo12m_street_v5.pt')
+model = YOLO('models/yolo12m_street_v6.pt')
 frame = np.zeros((1080, 1920, 3), np.uint8)
 for _ in range(3): model.predict(frame, imgsz=960, device=0, verbose=False)
 t = time.perf_counter(); n = 20

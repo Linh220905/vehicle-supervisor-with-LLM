@@ -119,6 +119,40 @@ def test_options_filter_and_plain_detection(fake_ultralytics):
     assert "bus" not in [d.label for d in oversized]  # 90x90 box covers > 30 % of the frame
 
 
+class FakeEmergencyYOLO(FakeYOLO):
+    """5-class model: a confident ambulance; a truck that is also called emergency at 0.58 (same
+    box); a lone box truck called only emergency at 0.55; a car."""
+
+    def __init__(self, path):
+        super().__init__(path)
+        self.names = {0: "car", 1: "motorcycle", 2: "bus", 3: "truck", 4: "emergency"}
+
+    def _result(self, with_ids):
+        boxes = _Boxes(
+            xyxy=[[10, 10, 60, 60], [70, 10, 120, 60], [70, 10, 121, 61], [100, 100, 150, 150], [10, 70, 40, 100]],
+            cls=[4, 4, 3, 4, 0],
+            conf=[0.93, 0.58, 0.8, 0.55, 0.9],
+            ids=None,
+        )
+        return [types.SimpleNamespace(boxes=boxes)]
+
+
+def test_weak_emergency_boxes_become_trucks_or_are_dropped(fake_ultralytics, monkeypatch):
+    monkeypatch.setitem(sys.modules, "ultralytics", types.SimpleNamespace(YOLO=FakeEmergencyYOLO))
+    detections = CustomDetector(str(fake_ultralytics), confidence=0.35).detect(FRAME)
+    assert [(d.label, round(d.confidence, 2), d.x1) for d in detections] == [
+        ("emergency", 0.93, 10),
+        ("truck", 0.8, 70),  # the weak emergency on the same vehicle is dropped, not counted twice
+        ("truck", 0.55, 100),  # a weak emergency with no other box is still counted, as a truck
+        ("car", 0.9, 10),
+    ]
+    assert FakeYOLO.calls[-1][1]["conf"] == 0.35  # the general threshold is unchanged
+    lenient = CustomDetector(str(fake_ultralytics), emergency_confidence=0.5).detect(FRAME)
+    assert [d.label for d in lenient].count("emergency") == 3
+    trucks_only = CustomDetector(str(fake_ultralytics), classes=["truck"]).detect(FRAME)
+    assert [d.x1 for d in trucks_only] == [70, 100]
+
+
 def test_load_detector_passes_camera_options(fake_ultralytics, monkeypatch):
     monkeypatch.delenv("VISION_DETECTOR_CLASS", raising=False)
     monkeypatch.setenv("VISION_MODEL_PATH", str(fake_ultralytics))

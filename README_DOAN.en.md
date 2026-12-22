@@ -380,7 +380,7 @@ Each role can be an AI agent or a team member. One person can hold several roles
    - In `__init__(model_path, confidence, **options)`, load the model.
    - In `detect(frame)`, return a `list[Detection]` in pixel coordinates.
    - There is an example in [project_docs/user_manual.md](project_docs/user_manual.md), section 4.
-2. Put the weights in `models/` (`yolo12m_street_v5.pt` and `traffic_best.pt` ship with the repo; add new `.pt` files to git) and set `VISION_MODEL_PATH` in `.env`. If the model needs its own library (for example `ultralytics`), add it to `backend/requirements.txt` and record it in the A2 handoff file.
+2. Put the weights in `models/` (`yolo12m_street_v6.pt` (default), `yolo12m_street_v5.pt` and `traffic_best.pt` are in `models/`; add new `.pt` files to git) and set `VISION_MODEL_PATH` in `.env`. If the model needs its own library (for example `ultralytics`), add it to `backend/requirements.txt` and record it in the A2 handoff file.
 3. Check it:
    - Run `python -m vision.check_detector image.jpg`.
    - In the UI: open the Cameras page, choose the `custom` detector, click Preview.
