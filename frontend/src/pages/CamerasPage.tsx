@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, errorMessage, get, patch, post, upload } from "../api/client";
-import type { CameraCreate, CameraObservationOut, CameraOut, RoiIn, ScenarioOut, VideoUploadOut } from "../api/types";
+import type { CameraCreate, CameraObservationOut, CameraOut, Health, RoiIn, ScenarioOut, VideoUploadOut } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import CameraStream from "../components/CameraStream";
 import RoiEditor from "../components/RoiEditor";
@@ -112,7 +112,7 @@ function NewCameraForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-function CameraDetail({ camera, movements }: { camera: CameraOut; movements: string[] }) {
+function CameraDetail({ camera, movements, staticMode }: { camera: CameraOut; movements: string[]; staticMode: boolean }) {
   const { can } = useAuth();
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["cameras"] });
@@ -161,9 +161,9 @@ function CameraDetail({ camera, movements }: { camera: CameraOut; movements: str
         ))}
       </div>
       {tab === "live" ? (
-        camera.preview_running ? (
+        camera.preview_running || staticMode ? (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <CameraStream cameraId={camera.id} />
+            <CameraStream cameraId={camera.id} staticMode={staticMode} />
             <div>
               <div className="mb-2 text-sm">
                 Trạng thái: <b className={observation.data?.status === "offline" ? "text-slate-700 dark:text-slate-300" : "text-slate-700 dark:text-slate-300"}>{observation.data?.status ?? "…"}</b>
@@ -202,6 +202,8 @@ export default function CamerasPage() {
   const [showForm, setShowForm] = useState(false);
   const cameras = useQuery({ queryKey: ["cameras"], queryFn: () => get<CameraOut[]>("/cameras") });
   const scenarios = useQuery({ queryKey: ["scenarios"], queryFn: () => get<ScenarioOut[]>("/scenarios") });
+  const health = useQuery({ queryKey: ["health"], queryFn: () => get<Health>("/health"), refetchInterval: 10000 });
+  const staticMode = health.data?.camera_stream_mode === "static";
   const movementsOf = (scenario: string) => scenarios.data?.find((s) => s.name === scenario)?.movements ?? [];
 
   return (
@@ -219,7 +221,9 @@ export default function CamerasPage() {
         </Card>
       )}
       {cameras.data?.length ? (
-        cameras.data.map((camera) => <CameraDetail key={camera.id} camera={camera} movements={movementsOf(camera.scenario)} />)
+        cameras.data.map((camera) => (
+          <CameraDetail key={camera.id} camera={camera} movements={movementsOf(camera.scenario)} staticMode={staticMode} />
+        ))
       ) : (
         <Card><Empty>Chưa có camera. {can("admin") ? "Bấm “Thêm camera” để kết nối camera RTSP hoặc file video." : ""}</Empty></Card>
       )}
