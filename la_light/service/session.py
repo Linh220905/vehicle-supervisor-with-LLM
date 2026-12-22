@@ -265,7 +265,7 @@ class SimulationSession:
                     result = DecisionResult(
                         phase_id=override["phase_id"] % phase_num,
                         source="manual_override",
-                        explanation=f"Operator override by {override['user_id']}",
+                        explanation=f"Ép pha thủ công bởi {override['user_id']}",
                         mp_phase_id=mp_phase(env, phase_num, cfg.observation_source, camera),
                     )
                     counters["overrides"] += 1

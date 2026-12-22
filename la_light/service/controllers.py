@@ -64,6 +64,12 @@ class Controller:
         pass
 
 
+LANGUAGE_PROMPT = (
+    "\nAlways write the `explanation` field in concise, natural Vietnamese "
+    "(keep technical identifiers like Phase-0, E0--l, Max-Pressure unchanged).\n"
+)
+
+
 class MaxPressureController(Controller):
     name = "maxpressure"
 
@@ -73,12 +79,12 @@ class MaxPressureController(Controller):
     def decide(self, ctx: DecisionContext) -> DecisionResult:
         recommended = mp_phase(ctx.env, ctx.phase_num, self.observation_source, ctx.camera)
         phase_id = ctx.previous_phase_id if recommended is None else recommended
-        source = "camera" if self.observation_source == "camera" else "detector"
+        source = "camera" if self.observation_source == "camera" else "cảm biến"
         return DecisionResult(
             phase_id=phase_id,
             source="maxpressure",
             mp_phase_id=recommended,
-            explanation=f"Max-Pressure: highest summed {source} occupancy.",
+            explanation=f"Max-Pressure: chọn pha có tổng độ chiếm dụng {source} cao nhất.",
         )
 
 
@@ -96,7 +102,7 @@ class FixTimeController(Controller):
         phase_id = self._next % ctx.phase_num
         self._next = phase_id + 1
         return DecisionResult(
-            phase_id=phase_id, source="fixtime", explanation=f"Fixed cycle, {self.delta_time}s green per phase."
+            phase_id=phase_id, source="fixtime", explanation=f"Chu kỳ cố định, {self.delta_time}s xanh mỗi pha."
         )
 
 
@@ -109,7 +115,7 @@ class ManualController(Controller):
         return DecisionResult(
             phase_id=ctx.previous_phase_id,
             source="manual",
-            explanation="Manual mode: holding phase until the operator changes it.",
+            explanation="Chế độ thủ công: giữ pha hiện tại cho đến khi người vận hành thay đổi.",
         )
 
 
@@ -152,7 +158,9 @@ class LLMController(Controller):
         self.agent = SimplifiedReActAgent(
             llm_client=self.client_factory(self.settings),
             tools_dict=tools,
-            system_prompt=PromptManager.get_system_prompt(self.memory.render_static_context()) + extra_prompt,
+            system_prompt=(
+                PromptManager.get_system_prompt(self.memory.render_static_context()) + extra_prompt + LANGUAGE_PROMPT
+            ),
             max_iterations=self.settings.max_iterations,
             model=self.settings.model,
             temperature=self.settings.temperature,
@@ -197,9 +205,9 @@ class LLMController(Controller):
                 phase_id = get_traditional_fallback_phase(ctx.env, ctx.previous_phase_id, ctx.phase_num)
             source = "traditional_fallback"
             explanation = (
-                ("LLM unavailable, used Max-Pressure: " + api_error)
+                ("LLM không khả dụng, chuyển sang Max-Pressure: " + api_error)
                 if api_error
-                else "LLM returned no valid phase; used Max-Pressure."
+                else "LLM trả về pha không hợp lệ; chuyển sang Max-Pressure."
             )
         self.memory.remember(snapshot, phase_id)
         return DecisionResult(
