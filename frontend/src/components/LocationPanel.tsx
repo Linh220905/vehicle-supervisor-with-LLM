@@ -102,7 +102,7 @@ export function LocationDetail({ location, canOperate, canAdmin, staticMode, cam
           <div className="relative">
             <CameraStream key={location.camera_id} cameraId={location.camera_id} staticMode={staticMode} />
             <span className={`pointer-events-none absolute right-2 top-2 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-white ${staticMode ? "bg-sky-700/90" : "bg-red-600/90"}`}>
-              {staticMode ? "Video YOLO đã render" : "● TRỰC TIẾP"}
+              {staticMode ? "Video YOLO mẫu (độc lập SUMO)" : "● TRỰC TIẾP"}
             </span>
           </div>
         ) : cameraError ? (

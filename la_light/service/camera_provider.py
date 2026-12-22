@@ -72,6 +72,8 @@ class CameraAwareToolsAdapter(TSCToolsAdapter):
                         "occupancy_est": v.get("occupancy_est"),
                         **({"line_count": v["line_count"]} if "line_count" in v else {}),
                         **({"flow_per_min": v["flow_per_min"]} if "flow_per_min" in v else {}),
+                        **({"avg_speed_px_s": v["avg_speed_px_s"]} if v.get("avg_speed_px_s") is not None else {}),
+                        **({"avg_speed_kmh": v["avg_speed_kmh"]} if v.get("avg_speed_kmh") is not None else {}),
                     }
                     for m, v in camera.get("movements", {}).items()
                 },

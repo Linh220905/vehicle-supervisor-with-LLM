@@ -15,6 +15,7 @@ stabilisation, if any).
 
 from __future__ import annotations
 
+import math
 import time
 from collections import Counter, deque
 from collections.abc import Callable
@@ -63,6 +64,7 @@ class LineCounter:
         anchor: Anchor = "bottom_center",
         flow_window_s: float = 60.0,
         forget_after_s: float = 30.0,
+        meters_per_pixel: float | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.lines = validate_lines(lines)
@@ -70,6 +72,7 @@ class LineCounter:
         self.anchor = anchor
         self.flow_window_s = float(flow_window_s)
         self.forget_after_s = float(forget_after_s)
+        self.meters_per_pixel = float(meters_per_pixel) if meters_per_pixel else None
         self.clock = clock
         self._size: tuple[int, int] | None = None
         self._px_lines: dict[str, tuple[tuple[float, float], tuple[float, float]]] = {}
@@ -81,6 +84,7 @@ class LineCounter:
         self._live: dict[str, set[int]] = {m: set() for m in self.lines}  # counted, track still active
         self._frozen: dict[str, Counter] = {m: Counter() for m in self.lines}  # counted, track ended: final class
         self._times: dict[str, deque[float]] = {m: deque() for m in self.lines}
+        self._speeds: dict[str, deque[tuple[float, float]]] = {m: deque() for m in self.lines}  # (timestamp, px/s)
         self.started_at = self.clock()
 
     def _prepare(self, width: int, height: int) -> None:
@@ -121,12 +125,17 @@ class LineCounter:
             self._last[tid] = (point, now)
             if previous is None:
                 continue
-            prev = previous[0]
+            prev, prev_time = previous
+            dt = now - prev_time
+            speed_px_s = math.hypot(point[0] - prev[0], point[1] - prev[1]) / dt if dt > 1e-6 else None
             for m, (a, b) in self._px_lines.items():
-                if tid in self._counted_set[m]:
-                    continue
                 zone = self._zones.get(m)
-                if zone is not None and not (zone.covers(Point(prev)) or zone.covers(Point(point))):
+                in_zone = zone is None or zone.covers(Point(prev)) or zone.covers(Point(point))
+                if not in_zone:
+                    continue
+                if speed_px_s is not None and 0.0 <= speed_px_s <= 3000.0:
+                    self._speeds[m].append((now, speed_px_s))
+                if tid in self._counted_set[m]:
                     continue
                 if crosses(prev, point, a, b):
                     self._counted[m].append(tid)
@@ -146,17 +155,30 @@ class LineCounter:
         return new
 
     def summary(self) -> dict[str, dict]:
-        """Per movement: line_count (since start), line_classes (voted), flow_per_min (last flow_window_s)."""
+        """Per movement: line_count, line_classes, flow_per_min, avg_speed_px_s, avg_speed_kmh."""
         now = self.clock()
         out = {}
         for m, ids in self._counted.items():
             times = self._times[m]
             while times and now - times[0] > self.flow_window_s:
                 times.popleft()
+            speeds = self._speeds[m]
+            while speeds and now - speeds[0][0] > self.flow_window_s:
+                speeds.popleft()
             window = min(self.flow_window_s, max(now - self.started_at, 1e-9))
+            flow = round(len(times) * 60.0 / window, 1) if window >= 1.0 else 0.0
+            avg_px_s = round(sum(s for _, s in speeds) / len(speeds), 1) if speeds else None
+            avg_kmh = (
+                round(avg_px_s * self.meters_per_pixel * 3.6, 1)
+                if avg_px_s is not None and self.meters_per_pixel is not None
+                else None
+            )
             out[m] = {
                 "line_count": len(ids),
                 "line_classes": dict(self._frozen[m] + Counter(self.label_of(t) for t in self._live[m])),
-                "flow_per_min": round(len(times) * 60.0 / window, 1) if window >= 1.0 else 0.0,
+                "flow_per_min": flow,
+                "clearance_rate_per_min": flow,
+                "avg_speed_px_s": avg_px_s,
+                "avg_speed_kmh": avg_kmh,
             }
         return out

@@ -65,16 +65,21 @@ export default function OccupancyBars({ staticInfo, state, phaseId }: {
                   style={{ width: `${Math.min(100, value ?? 0)}%`, background: occupancyColor(value) }}
                 />
               </div>
-              <span className="text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">
-                {value == null ? (failed ? <span className="text-rose-500">hỏng</span> : "–") : `${value.toFixed(1)}%`}
-                {cam && state?.occupancy_source !== "camera" ? (
-                  <span className="block text-[10px] text-slate-400 dark:text-slate-500">{cam.vehicle_count} xe</span>
-                ) : null}
-              </span>
-            </div>
-          );
-        })}
+            <span className="text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">
+              {value == null ? (failed ? <span className="text-rose-500">hỏng</span> : "–") : `${value.toFixed(1)}%`}
+              {cam && state?.occupancy_source !== "camera" ? (
+                <span className="block text-[10px] text-slate-400 dark:text-slate-500">{cam.vehicle_count} xe</span>
+              ) : null}
+            </span>
+          </div>
+        );
+      })}
       </div>
+      {camera && (
+        <p className="pt-1 text-[10px] text-slate-500 dark:text-slate-400">
+          Ghi chú: <b>CAM</b> = độ đông ước lượng từ camera; <b>SUMO</b> = cảm biến mô phỏng khép kín.
+        </p>
+      )}
     </div>
   );
 }
