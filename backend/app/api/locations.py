@@ -37,10 +37,13 @@ def _active_run(ctx: AppContext, db: Session) -> Run | None:
 
 
 def _out(location: Location, ctx: AppContext, active: Run | None) -> LocationOut:
+    from backend.app.api.cameras import _static_video_path
+
     out = LocationOut.model_validate(location)
     if location.camera is not None:
         out.camera_name = location.camera.name
-        out.camera_running = ctx.camera_service.is_running(location.camera_id)
+        is_static = ctx.settings.camera_stream_mode == "static" and _static_video_path(ctx, location.camera) is not None
+        out.camera_running = is_static or ctx.camera_service.is_running(location.camera_id)
         if active is not None and active.camera_id == location.camera_id:
             out.active_run_id, out.active_run_status = active.id, active.status
     return out

@@ -48,9 +48,13 @@ class Settings:
     # Videos uploaded from the Cameras page (POST /api/cameras/videos) are stored here, on the server.
     videos_dir: str = field(default_factory=lambda: _env("VIDEOS_DIR", str(REPO_ROOT / "data" / "videos")))
     max_upload_mb: int = field(default_factory=lambda: int(_env("MAX_UPLOAD_MB", "2048")))
+    # live = run YOLO pipeline and stream MJPEG | static = serve pre-rendered MP4 (VPS mode, no live YOLO)
+    camera_stream_mode: str = field(default_factory=lambda: _env("CAMERA_STREAM_MODE", "live"))
 
     def __post_init__(self) -> None:
         if self.sim_mode not in ("mock", "real"):
             raise ValueError("SIM_MODE must be 'mock' or 'real'")
         if self.vision_detector not in ("mock", "custom"):
             raise ValueError("VISION_DETECTOR must be 'mock' or 'custom'")
+        if self.camera_stream_mode not in ("live", "static"):
+            raise ValueError("CAMERA_STREAM_MODE must be 'live' or 'static'")

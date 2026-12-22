@@ -376,3 +376,26 @@ class Health(BaseModel):
     version: str
     sim_mode: Literal["mock", "real"]
     active_run_id: str | None
+    camera_stream_mode: Literal["live", "static"] = "live"
+
+
+class TicketResponse(BaseModel):
+    ticket: str
+    expires_in: int
+
+
+class AuditLogOut(ORM):
+    id: int
+    user_id: str | None = None
+    username: str
+    action: str
+    resource_type: str
+    resource_id: str | None = None
+    ip_address: str
+    details: dict[str, Any] = {}
+    created_at: datetime
+
+
+class AuditLogList(BaseModel):
+    items: list[AuditLogOut]
+    total: int

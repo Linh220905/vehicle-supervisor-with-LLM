@@ -10,6 +10,7 @@ import {
   MapPin,
   Moon,
   PlaySquare,
+  ShieldCheck,
   Sun,
   Users,
   type LucideIcon,
@@ -36,6 +37,7 @@ const NAV: NavItem[] = [
   { to: "/scenarios", label: "Kịch bản", icon: ListChecks, group: "analysis" },
   { to: "/settings", label: "Cấu hình LLM", icon: Cpu, group: "admin", roles: ["admin", "supervisor", "operator"] },
   { to: "/users", label: "Người dùng", icon: Users, group: "admin", roles: ["admin"] },
+  { to: "/audit", label: "Nhật ký hệ thống", icon: ShieldCheck, group: "admin", roles: ["admin", "supervisor"] },
 ];
 
 const GROUP_LABEL: Record<NavItem["group"], string> = {

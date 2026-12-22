@@ -1,18 +1,46 @@
 import { useState } from "react";
 import { authUrl } from "../api/client";
 
-/** MJPEG stream of a camera's annotated frames (falls back to a message if no frames). */
-export default function CameraStream({ cameraId, annotated = true }: { cameraId: string; annotated?: boolean }) {
+/**
+ * Renders either:
+ * - Static pre-rendered YOLO MP4 (`CAMERA_STREAM_MODE=static`, VPS mode — zero live inference), or
+ * - Live MJPEG stream from the YOLO pipeline (`CAMERA_STREAM_MODE=live`).
+ */
+export default function CameraStream({
+  cameraId,
+  annotated = true,
+  staticMode = false,
+}: {
+  cameraId: string;
+  annotated?: boolean;
+  staticMode?: boolean;
+}) {
   const [failed, setFailed] = useState(false);
   const [key, setKey] = useState(0);
+
   if (failed) {
     return (
-      <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-lg bg-slate-100 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+      <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg bg-slate-100 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-400">
         Không nhận được hình từ camera.
         <button className="btn-secondary" onClick={() => { setFailed(false); setKey((k) => k + 1); }}>
           Thử lại
         </button>
       </div>
+    );
+  }
+  if (staticMode) {
+    return (
+      <video
+        key={`${cameraId}-${key}`}
+        className="aspect-video w-full rounded-lg bg-black object-cover"
+        src={authUrl(`/cameras/${cameraId}/video`, { v: String(key) })}
+        autoPlay
+        loop
+        muted
+        playsInline
+        controls
+        onError={() => setFailed(true)}
+      />
     );
   }
   return (

@@ -4,6 +4,7 @@ import type { Role } from "./api/types";
 import { useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
 import { Empty } from "./components/ui";
+import AuditLogsPage from "./pages/AuditLogsPage";
 import CamerasPage from "./pages/CamerasPage";
 import ComparePage from "./pages/ComparePage";
 import DashboardPage from "./pages/DashboardPage";
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="scenarios" element={<ScenariosPage />} />
         <Route path="settings" element={<RequireAuth roles={["admin", "supervisor", "operator"]}><SettingsPage /></RequireAuth>} />
         <Route path="users" element={<RequireAuth roles={["admin"]}><UsersPage /></RequireAuth>} />
+        <Route path="audit" element={<RequireAuth roles={["admin", "supervisor"]}><AuditLogsPage /></RequireAuth>} />
         <Route path="*" element={<Empty>Không tìm thấy trang.</Empty>} />
       </Route>
     </Routes>

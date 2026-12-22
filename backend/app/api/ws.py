@@ -5,7 +5,7 @@ import contextlib
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from backend.app.deps import AppContext, user_from_token
+from backend.app.deps import AppContext, user_from_ticket, user_from_token
 from backend.app.errors import ApiError
 from backend.app.models import Run
 
@@ -13,11 +13,14 @@ router = APIRouter()
 
 
 @router.websocket("/ws/runs/{run_id}")
-async def run_socket(websocket: WebSocket, run_id: str, token: str | None = None) -> None:
+async def run_socket(websocket: WebSocket, run_id: str, token: str | None = None, ticket: str | None = None) -> None:
     ctx: AppContext = websocket.app.state.ctx
     with ctx.session_factory() as db:
         try:
-            user_from_token(token, ctx, db)
+            if ticket:
+                user_from_ticket(ticket, ctx, db)
+            else:
+                user_from_token(token, ctx, db)
         except ApiError:
             await websocket.close(code=4401, reason="Unauthorized")
             return

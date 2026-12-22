@@ -42,13 +42,19 @@ export function CameraIcon({ className = "h-4 w-4" }: { className?: string }) {
 }
 
 /** Small, slowly refreshed snapshot used in the location list. */
-export function CameraThumb({ location, tick }: { location: LocationOut; tick: number }) {
+export function CameraThumb({ location, tick, staticMode }: { location: LocationOut; tick: number; staticMode?: boolean }) {
   const [failed, setFailed] = useState(false);
   const [prevTick, setPrevTick] = useState(tick);
   if (tick !== prevTick) { setPrevTick(tick); setFailed(false); }
   const box = "flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400";
   if (!location.camera_id) {
     return <div className={box} title="Chưa gắn camera"><span className="text-[10px]">Không camera</span></div>;
+  }
+  if (staticMode && location.camera_running) {
+    return (
+      <video muted playsInline preload="metadata" className="h-16 w-24 shrink-0 rounded-md bg-black object-cover"
+        src={`${authUrl(`/cameras/${location.camera_id}/video`)}#t=1`} />
+    );
   }
   if (!location.camera_running || failed) {
     return <div className={box} title="Camera đang tắt"><CameraIcon className="h-6 w-6" /></div>;
@@ -60,7 +66,7 @@ export function CameraThumb({ location, tick }: { location: LocationOut; tick: n
 }
 
 /** One row of the Google-Maps-like result list. */
-export function LocationListItem({ location, tick, onClick }: { location: LocationOut; tick: number; onClick: () => void }) {
+export function LocationListItem({ location, tick, staticMode, onClick }: { location: LocationOut; tick: number; staticMode?: boolean; onClick: () => void }) {
   return (
     <button onClick={onClick} className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60">
       <div className="min-w-0 flex-1">
@@ -71,16 +77,17 @@ export function LocationListItem({ location, tick, onClick }: { location: Locati
           {location.camera_name && <span className="inline-flex items-center gap-1 truncate text-slate-500 dark:text-slate-400"><CameraIcon className="h-3 w-3" />{location.camera_name}</span>}
         </div>
       </div>
-      <CameraThumb location={location} tick={tick} />
+      <CameraThumb location={location} tick={tick} staticMode={staticMode} />
     </button>
   );
 }
 
 /** Details of one location: live camera first, then info and shortcuts to monitor or start a run. */
-export function LocationDetail({ location, canOperate, canAdmin, cameraStarting, cameraError, onRetryCamera, onEdit, onDelete }: {
+export function LocationDetail({ location, canOperate, canAdmin, staticMode, cameraStarting, cameraError, onRetryCamera, onEdit, onDelete }: {
   location: LocationOut;
   canOperate: boolean;
   canAdmin: boolean;
+  staticMode?: boolean;
   cameraStarting?: boolean;
   cameraError?: string | null;
   onRetryCamera?: () => void;
@@ -93,9 +100,9 @@ export function LocationDetail({ location, canOperate, canAdmin, cameraStarting,
       {location.camera_id ? (
         location.camera_running ? (
           <div className="relative">
-            <CameraStream key={location.camera_id} cameraId={location.camera_id} />
-            <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-              ● TRỰC TIẾP
+            <CameraStream key={location.camera_id} cameraId={location.camera_id} staticMode={staticMode} />
+            <span className="pointer-events-none absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-red-600/90 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+              {staticMode ? "● YOLO VIDEO (VPS)" : "● TRỰC TIẾP"}
             </span>
           </div>
         ) : cameraError ? (

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, errorMessage, get, patch, post } from "../api/client";
-import type { CameraOut, LocationCreate, LocationOut } from "../api/types";
+import type { CameraOut, Health, LocationCreate, LocationOut } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import LocationMap from "../components/LocationMap";
 import { LocationDetail, LocationForm, LocationListItem, type Position } from "../components/LocationPanel";
@@ -54,6 +54,8 @@ function useAutoCamera(location: LocationOut | null, enabled: boolean, onChange:
 export default function MapPage() {
   const { can } = useAuth();
   const queryClient = useQueryClient();
+  const health = useQuery({ queryKey: ["health"], queryFn: () => get<Health>("/health"), staleTime: 30_000 });
+  const staticMode = health.data?.camera_stream_mode === "static";
   const locations = useQuery({ queryKey: ["locations"], queryFn: () => get<LocationOut[]>("/locations"), refetchInterval: 3000 });
   const cameras = useQuery({ queryKey: ["cameras"], queryFn: () => get<CameraOut[]>("/cameras"), enabled: can("admin") });
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -77,7 +79,7 @@ export default function MapPage() {
   }, [all, search]);
   const refresh = useCallback(() => { queryClient.invalidateQueries({ queryKey: ["locations"] }); }, [queryClient]);
   const editing = mode.kind !== "view";
-  const camera = useAutoCamera(editing ? null : selected, can("admin", "operator"), refresh);
+  const camera = useAutoCamera(editing ? null : selected, !staticMode && can("admin", "operator"), refresh);
 
   const save = useMutation({
     mutationFn: (body: LocationCreate) =>
@@ -134,6 +136,7 @@ export default function MapPage() {
       <div className="p-4">
         <ErrorText error={error} />
         <LocationDetail location={selected} canOperate={can("admin", "operator")} canAdmin={can("admin")}
+          staticMode={staticMode}
           cameraStarting={camera.starting} cameraError={camera.error} onRetryCamera={camera.retry}
           onEdit={() => startEdit(selected)} onDelete={() => remove(selected)} />
       </div>
@@ -153,7 +156,7 @@ export default function MapPage() {
       ) : filtered.length ? (
         <ul className="divide-y divide-slate-100 dark:divide-slate-800/70">
           {filtered.map((loc) => (
-            <li key={loc.id}><LocationListItem location={loc} tick={tick} onClick={() => select(loc.id)} /></li>
+            <li key={loc.id}><LocationListItem location={loc} tick={tick} staticMode={staticMode} onClick={() => select(loc.id)} /></li>
           ))}
         </ul>
       ) : (

@@ -25,4 +25,9 @@ def make_session_factory(database_url: str) -> sessionmaker:
     from backend.app import models  # noqa: F401  (register tables)
 
     Base.metadata.create_all(engine)
+    if database_url.startswith("sqlite"):
+        with engine.begin() as conn:
+            cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(users)")}
+            if cols and "token_version" not in cols:
+                conn.exec_driver_sql("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1")
     return sessionmaker(bind=engine, expire_on_commit=False)

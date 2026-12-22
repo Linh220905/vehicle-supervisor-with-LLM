@@ -11,8 +11,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.config import Settings
 from backend.app.errors import ApiError
+from backend.app.login_guard import LoginGuard
 from backend.app.models import User
 from backend.app.security import SecretBox, decode_token
+from backend.app.tickets import TicketStore
 
 
 @dataclass
@@ -23,6 +25,8 @@ class AppContext:
     run_manager: Any
     camera_service: Any
     llm_client_factory: Callable[..., Any]
+    login_guard: LoginGuard | None = None
+    tickets: TicketStore | None = None
 
 
 def get_ctx(request: Request) -> AppContext:
@@ -46,14 +50,33 @@ def user_from_token(token: str | None, ctx: AppContext, db: Session) -> User:
     user = db.get(User, payload.get("sub"))
     if user is None or not user.is_active:
         raise ApiError(401, "UNAUTHORIZED", "User not found or disabled")
+    token_ver = payload.get("ver")
+    if token_ver is not None and int(token_ver) != int(getattr(user, "token_version", 1)):
+        raise ApiError(401, "TOKEN_REVOKED", "Session has been revoked; please log in again")
+    return user
+
+
+def user_from_ticket(ticket: str | None, ctx: AppContext, db: Session) -> User:
+    if not ticket or ctx.tickets is None:
+        raise ApiError(401, "UNAUTHORIZED", "Invalid or expired ticket")
+    user_id = ctx.tickets.verify(ticket)
+    if not user_id:
+        raise ApiError(401, "UNAUTHORIZED", "Invalid or expired ticket")
+    user = db.get(User, user_id)
+    if user is None or not user.is_active:
+        raise ApiError(401, "UNAUTHORIZED", "User not found or disabled")
     return user
 
 
 def current_user(request: Request, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db)) -> User:
-    """Bearer header, or ?token= (needed by <img>/MJPEG tags that cannot send headers)."""
+    """Bearer header, ?ticket= (short-lived stream ticket), or ?token= (legacy <img>/MJPEG fallback)."""
     header = request.headers.get("authorization", "")
-    token = header[7:] if header.lower().startswith("bearer ") else request.query_params.get("token")
-    return user_from_token(token, ctx, db)
+    if header.lower().startswith("bearer "):
+        return user_from_token(header[7:], ctx, db)
+    ticket = request.query_params.get("ticket")
+    if ticket:
+        return user_from_ticket(ticket, ctx, db)
+    return user_from_token(request.query_params.get("token"), ctx, db)
 
 
 def require_roles(*roles: str) -> Callable[..., User]:

@@ -18,15 +18,17 @@ from loguru import logger
 from sqlalchemy import select
 
 from backend.app import __version__
-from backend.app.api import auth, cameras, llm_profiles, locations, runs, scenarios, users, ws
+from backend.app.api import audit, auth, cameras, llm_profiles, locations, runs, scenarios, users, ws
 from backend.app.config import Settings, load_dotenv
 from backend.app.db import make_session_factory
 from backend.app.deps import AppContext
 from backend.app.errors import ApiError, install_error_handlers
+from backend.app.login_guard import LoginGuard
 from backend.app.models import User
 from backend.app.security import SecretBox, hash_password
 from backend.app.services.camera_service import CameraService
 from backend.app.services.run_manager import RunManager
+from backend.app.tickets import TicketStore
 
 
 def openai_client_factory(api_key: str, base_url: str) -> Any:
@@ -87,6 +89,8 @@ def create_app(
         run_manager=run_manager,
         camera_service=camera_service,
         llm_client_factory=llm_client_factory or openai_client_factory,
+        login_guard=LoginGuard(),
+        tickets=TicketStore(),
     )
 
     @asynccontextmanager
@@ -114,7 +118,16 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    for module in (auth, users, llm_profiles, cameras, locations, scenarios, runs):
+
+    @app.middleware("http")
+    async def security_headers(request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response
+
+    for module in (auth, users, llm_profiles, cameras, locations, scenarios, runs, audit):
         app.include_router(module.router, prefix="/api")
     app.include_router(ws.router)
 

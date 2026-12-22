@@ -26,6 +26,10 @@ PERMISSIONS: dict[tuple[str, str], set[str] | str] = {
     ("GET", "/api/health"): PUBLIC,
     ("POST", "/api/auth/login"): PUBLIC,
     ("GET", "/api/auth/me"): ANY,
+    ("POST", "/api/auth/ticket"): ANY,
+    ("POST", "/api/auth/logout-all"): ANY,
+    # audit logs
+    ("GET", "/api/audit-logs"): {"supervisor", "admin"},
     # users
     ("GET", "/api/users"): ADMIN,
     ("POST", "/api/users"): ADMIN,
@@ -48,6 +52,7 @@ PERMISSIONS: dict[tuple[str, str], set[str] | str] = {
     ("POST", "/api/cameras/{camera_id}/preview/stop"): OPERATOR,
     ("GET", "/api/cameras/{camera_id}/observation"): ANY,
     ("GET", "/api/cameras/{camera_id}/snapshot.jpg"): ANY,
+    ("GET", "/api/cameras/{camera_id}/video"): ANY,
     ("GET", "/api/cameras/{camera_id}/stream"): ANY,
     # locations (map)
     ("GET", "/api/locations"): ANY,
@@ -120,7 +125,7 @@ def role_headers(client, admin, make_user):
 def test_roles_on_every_route(client, role_headers):
     failures = []
     for (method, path), allowed in sorted(PERMISSIONS.items()):
-        if allowed == PUBLIC:
+        if allowed == PUBLIC or path == "/api/auth/logout-all":
             continue
         for role, headers in role_headers.items():
             status = call(client, method, path, headers).status_code

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import cv2
 from fastapi import APIRouter, Depends, File, Request, UploadFile
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -35,9 +35,30 @@ def redact_credentials(uri: str) -> str:
     return re.sub(r"^([A-Za-z][A-Za-z0-9+.-]*://)[^/@]*@", r"\1***@", uri)
 
 
+def _static_video_path(ctx: AppContext, camera: Camera) -> Path | None:
+    """Resolve a pre-rendered YOLO MP4 for VPS static playback mode (no live inference)."""
+    opts = camera.detector_options or {}
+    raw = opts.get("static_video")
+    if isinstance(raw, str) and raw.strip():
+        candidate = Path(raw.strip())
+        if not candidate.is_absolute():
+            candidate = (Path(ctx.settings.videos_dir) / "precomputed" / candidate.name).resolve()
+            if not candidate.exists():
+                candidate = (Path(__file__).resolve().parents[3] / raw.strip()).resolve()
+        if candidate.is_file():
+            return candidate
+    if camera.uri:
+        stem = Path(camera.uri).stem
+        fallback = (Path(ctx.settings.videos_dir) / "precomputed" / f"{stem}_yolo.mp4").resolve()
+        if fallback.is_file():
+            return fallback
+    return None
+
+
 def _out(camera: Camera, ctx: AppContext, user: User) -> CameraOut:
     out = CameraOut.model_validate(camera)
-    out.preview_running = ctx.camera_service.is_running(camera.id)
+    is_static = ctx.settings.camera_stream_mode == "static" and _static_video_path(ctx, camera) is not None
+    out.preview_running = is_static or ctx.camera_service.is_running(camera.id)
     if user.role != "admin":
         out.uri = redact_credentials(out.uri)
     return out
@@ -199,6 +220,8 @@ def start_preview(
     user: User = Depends(operator_or_admin),
 ) -> CameraOut:
     camera = _get(db, camera_id)
+    if ctx.settings.camera_stream_mode == "static" and _static_video_path(ctx, camera) is not None:
+        return _out(camera, ctx, user)
     if camera.source_type == "sumo_screenshot":
         raise ApiError(400, "PREVIEW_UNAVAILABLE", "sumo_screenshot cameras only produce frames during a GUI run")
     ctx.camera_service.start(camera)
@@ -247,6 +270,25 @@ def snapshot(
     if jpeg is None:
         raise ApiError(409, "NO_FRAME", "No frame yet: start the camera preview or a run that uses it")
     return Response(jpeg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.get(
+    "/{camera_id}/video",
+    response_class=FileResponse,
+    responses={200: {"content": {"video/mp4": {}}}, 404: {"description": "No pre-rendered video configured"}},
+)
+def static_video(
+    camera_id: str,
+    ctx: AppContext = Depends(get_ctx),
+    db: Session = Depends(get_db),
+    _: User = Depends(any_user),
+) -> FileResponse:
+    """Serve a pre-rendered YOLO-annotated MP4 for VPS mode (zero live inference)."""
+    camera = _get(db, camera_id)
+    path = _static_video_path(ctx, camera)
+    if path is None:
+        raise ApiError(404, "STATIC_VIDEO_NOT_FOUND", "No pre-rendered video configured for this camera")
+    return FileResponse(path, media_type="video/mp4", headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.get(
