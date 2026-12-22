@@ -74,6 +74,11 @@ class CameraAwareToolsAdapter(TSCToolsAdapter):
                         **({"flow_per_min": v["flow_per_min"]} if "flow_per_min" in v else {}),
                         **({"avg_speed_px_s": v["avg_speed_px_s"]} if v.get("avg_speed_px_s") is not None else {}),
                         **({"avg_speed_kmh": v["avg_speed_kmh"]} if v.get("avg_speed_kmh") is not None else {}),
+                        **(
+                            {"emergency_flashing_count": v["emergency_flashing_count"]}
+                            if v.get("emergency_flashing_count")
+                            else {}
+                        ),
                     }
                     for m, v in camera.get("movements", {}).items()
                 },

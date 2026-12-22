@@ -141,3 +141,26 @@ def test_emergency_light_benchmark_accuracy():
         else:
             tn += 1
     assert (tp, fp, tn, fn) == (5, 0, 5, 0)
+
+
+def test_pipeline_reports_emergency_flashing_count():
+    from vision.pipeline import CameraPipeline
+    from vision.types import CameraConfig, RoiConfig
+
+    class _StubDetector:
+        def detect(self, frame):
+            return [Detection(10, 10, 70, 90, label="emergency", confidence=0.9, track_id=99)]
+
+    cfg = CameraConfig(
+        camera_id="cam_test",
+        source_type="mock",
+        rois=[RoiConfig("E0--s", [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)])],
+    )
+    pipe = CameraPipeline(cfg, detector=_StubDetector())
+    rng = np.random.default_rng(7)
+    obs = None
+    for i in range(12):
+        frame = _make_frame(rng, red_bar=((i // 2) % 2 == 0), blue_bar=((i // 2) % 2 == 1), noise=6)
+        obs = pipe.process(frame)
+    assert obs is not None
+    assert obs["movements"]["E0--s"]["emergency_flashing_count"] == 1

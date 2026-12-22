@@ -24,6 +24,7 @@ from loguru import logger
 
 from vision.counter import LaneCounter, utc_now
 from vision.detector import VehicleDetector, load_detector
+from vision.emergency_lights import EmergencyLightDetector
 from vision.line_counter import LineCounter
 from vision.sources import FrameSource, PushFrameSource, open_source
 from vision.stabilizer import Stabilizer, load_reference, warp_points
@@ -114,6 +115,7 @@ class CameraPipeline:
         self.source = source or open_source(config)
         self.counter = LaneCounter(config.rois, config.anchor)
         self.line_counter = LineCounter(lines, config.rois, config.anchor) if lines else None
+        self.light_detector = EmergencyLightDetector()
         self.stabilizer: Stabilizer | None = None
         if stabilize:
             reference = load_reference(stabilize, REPO_ROOT) if isinstance(stabilize, str) else None
@@ -192,7 +194,18 @@ class CameraPipeline:
                     movement_id, {"vehicle_count": 0, "occupancy_est": 0.0, "classes": {}}
                 )
                 entry.update(flow)
-        assigned = {id(d) for group in self.counter.assign(counted, w, h) for d in group}
+        light_statuses = self.light_detector.update(frame, detections)
+        flashing_ids = {s.track_id for s in light_statuses if s.is_flashing}
+        roi_groups = self.counter.assign(counted, w, h)
+        if flashing_ids:
+            for (movement_id, _), group in zip(self.counter.polygons(w, h), roi_groups, strict=True):
+                hits = sum(1 for d in group if d.track_id in flashing_ids)
+                if hits:
+                    entry = observation["movements"].setdefault(
+                        movement_id, {"vehicle_count": 0, "occupancy_est": 0.0, "classes": {}}
+                    )
+                    entry["emergency_flashing_count"] = entry.get("emergency_flashing_count", 0) + hits
+        assigned = {id(d) for group in roi_groups for d in group}
         in_roi = [id(d) in assigned for d in counted]  # counted[i] is detections[i], warped when stabilised
         annotated = annotate(frame, self.counter, detections, observation, to_frame, self.line_counter, in_roi)
         raw_ok, raw = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
