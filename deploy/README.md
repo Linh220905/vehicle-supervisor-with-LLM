@@ -4,7 +4,7 @@ VPS dùng chung với các dịch vụ khác (Ubuntu 24.04, 2 CPU, RAM 3,8 GB). 
 
 1. **Không build trên VPS.** Image được build ở GitHub Actions (đẩy lên ghcr.io), hoặc build ở máy cá nhân
    rồi gửi lên bằng `docker save | docker load`. VPS chỉ kéo image về và chạy.
-2. **Chỉ động vào container `smartlight`.** Mọi lệnh đều dùng `docker compose -f docker-compose.prod.yml ...
+2. **Chỉ động vào container `smartlight`.** Mọi lệnh đều dùng `docker compose -f deploy/docker-compose.prod.yml ...
    smartlight`. Không dùng `docker system prune` hay `docker builder prune` vì các lệnh đó xoá dữ liệu
    chung của mọi dịch vụ.
 3. **Giới hạn 1 CPU / 1 GB RAM.** Image không có PyTorch/YOLO (`INSTALL_MODEL=false`). Web phát các
@@ -23,7 +23,7 @@ VPS dùng chung với các dịch vụ khác (Ubuntu 24.04, 2 CPU, RAM 3,8 GB). 
     videos/uploads/           video tải lên qua trang Camera
 ```
 
-Container `smartlight` nghe ở `127.0.0.1:8010`. Nginx (`/etc/nginx/sites-available/smartlight.tanlinh.dev.conf`)
+Container `smartlight` nghe ở `127.0.0.1:8010`. Nginx ([nginx/smartlight.tanlinh.dev.conf](nginx/smartlight.tanlinh.dev.conf), trên VPS là `/etc/nginx/sites-available/smartlight.tanlinh.dev.conf`)
 chuyển tên miền công khai vào đó, có hỗ trợ WebSocket và luồng MJPEG.
 
 ## `.env` production
@@ -50,11 +50,13 @@ rsync -a results/ vps:smartlight-data/results/
 # VPS
 git clone https://github.com/Linh220905/vehicle-supervisor-with-LLM-.git ~/smartlight
 nice -n 19 ionice -c3 sh -c 'gunzip -c ~/smartlight-image.tar.gz | docker load'
-cd ~/smartlight && docker compose -f docker-compose.prod.yml up -d --no-build smartlight
+cd ~/smartlight && docker compose -f deploy/docker-compose.prod.yml up -d --no-build smartlight
 curl http://127.0.0.1:8010/api/health
 ```
 
 ## CD (`.github/workflows/deploy.yml`)
+
+File compose production: [docker-compose.prod.yml](docker-compose.prod.yml) (tên project cố định `smartlight`).
 
 Chạy sau khi CI pass trên `main`, hoặc bấm tay ("Run workflow"):
 

@@ -8,7 +8,7 @@ name: Deploy
 #   VPS_HOST     public IP of the VPS
 #   VPS_USER     SSH user (azureuser)
 #   VPS_SSH_KEY  private deploy key; its public key is in ~/.ssh/authorized_keys on the VPS
-# One-time VPS setup and data layout: docs/deploy.md
+# One-time VPS setup and data layout: deploy/README.md
 
 on:
   workflow_run:
@@ -83,11 +83,11 @@ jobs:
             export SMARTLIGHT_IMAGE="$IMAGE"
             # large layers over a shared link: retry on transient registry errors (EOF), at low priority
             for attempt in 1 2 3; do
-              if nice -n 19 ionice -c3 docker compose -f docker-compose.prod.yml pull --quiet smartlight; then break; fi
+              if nice -n 19 ionice -c3 docker compose -f deploy/docker-compose.prod.yml pull --quiet smartlight; then break; fi
               [ "$attempt" = 3 ] && { echo "pull failed 3 times; the running container was left untouched" >&2; exit 1; }
               sleep $((attempt * 10))
             done
-            docker compose -f docker-compose.prod.yml up -d --no-build smartlight
+            docker compose -f deploy/docker-compose.prod.yml up -d --no-build smartlight
             for i in $(seq 1 30); do
               if curl -fsS http://127.0.0.1:8010/api/health >/dev/null; then
                 echo "healthy: $IMAGE"
@@ -98,5 +98,5 @@ jobs:
               sleep 3
             done
             echo "SmartLight did not become healthy" >&2
-            docker compose -f docker-compose.prod.yml logs --tail 80 smartlight >&2
+            docker compose -f deploy/docker-compose.prod.yml logs --tail 80 smartlight >&2
             exit 1
