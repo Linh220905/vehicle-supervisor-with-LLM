@@ -79,10 +79,15 @@ jobs:
             git fetch --quiet origin main
             git reset --hard origin/main   # .env (untracked) and ../smartlight-data are not touched
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT   # never leave the login on the VPS
             export SMARTLIGHT_IMAGE="$IMAGE"
-            docker compose -f docker-compose.prod.yml pull --quiet
+            # large layers over a shared link: retry on transient registry errors (EOF), at low priority
+            for attempt in 1 2 3; do
+              if nice -n 19 ionice -c3 docker compose -f docker-compose.prod.yml pull --quiet smartlight; then break; fi
+              [ "$attempt" = 3 ] && { echo "pull failed 3 times; the running container was left untouched" >&2; exit 1; }
+              sleep $((attempt * 10))
+            done
             docker compose -f docker-compose.prod.yml up -d --no-build smartlight
-            docker logout ghcr.io >/dev/null
             for i in $(seq 1 30); do
               if curl -fsS http://127.0.0.1:8010/api/health >/dev/null; then
                 echo "healthy: $IMAGE"
