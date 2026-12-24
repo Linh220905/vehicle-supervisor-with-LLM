@@ -115,3 +115,92 @@
   border-color: #24324e !important;
   transition: background-color 9999s ease-in-out 0s;
 }
+
+/* Login traffic-themed motion (GPU-only transform & opacity, per ui-animation skill) */
+@keyframes traffic-kenburns {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  100% { transform: scale(1.06) translate3d(-1.2%, -0.8%, 0); }
+}
+
+@keyframes traffic-enter {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes traffic-lane-right {
+  0% { transform: translate3d(-160%, 0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(620%, 0, 0); opacity: 0; }
+}
+
+@keyframes traffic-lane-left {
+  0% { transform: translate3d(620%, 0, 0); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.9; }
+  100% { transform: translate3d(-160%, 0, 0); opacity: 0; }
+}
+
+@keyframes traffic-car-drive {
+  0% { transform: translate3d(-24px, 0, 0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translate3d(420px, 0, 0); opacity: 0; }
+}
+
+@keyframes traffic-button-zoom {
+  0% { transform: translate3d(-20px, 0, 0); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate3d(260px, 0, 0); opacity: 0; }
+}
+
+@keyframes traffic-brake-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-6px, 0, 0); }
+  45% { transform: translate3d(5px, 0, 0); }
+  70% { transform: translate3d(-3px, 0, 0); }
+  90% { transform: translate3d(2px, 0, 0); }
+}
+
+.anim-kenburns {
+  animation: traffic-kenburns 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.anim-enter {
+  animation: traffic-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-lane-right {
+  animation: traffic-lane-right 7.5s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+}
+
+.anim-lane-left {
+  animation: traffic-lane-left 9.2s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+  animation-delay: -3.2s;
+}
+
+.anim-car-drive {
+  animation: traffic-car-drive 11s linear infinite;
+}
+
+.anim-button-zoom {
+  animation: traffic-button-zoom 1.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.anim-brake-shake {
+  animation: traffic-brake-shake 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-kenburns,
+  .anim-enter,
+  .anim-lane-right,
+  .anim-lane-left,
+  .anim-car-drive,
+  .anim-button-zoom,
+  .anim-brake-shake {
+    animation: none !important;
+  }
+}
