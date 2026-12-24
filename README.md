@@ -29,31 +29,7 @@ Phải: xe cứu thương 115 được nhận diện, kèm cảnh báo ưu tiên
 
 ## Kiến trúc
 
-```mermaid
-flowchart LR
-    subgraph Browser["Trình duyệt (React + Vite)"]
-        UI["Giám sát · Bản đồ · Camera/ROI<br/>Lần chạy · So sánh · Nhật ký"]
-    end
-    subgraph Backend["Backend (FastAPI)"]
-        API["REST API + WebSocket<br/>JWT · RBAC · audit"]
-        RM["RunManager<br/>1 run / lúc"]
-        CS["CameraService"]
-    end
-    subgraph Vision["vision/"]
-        YOLO["YOLO12m + ByteTrack"] --> M["ROI · mật độ · vận tốc<br/>thời gian thoát làn · xe ưu tiên"]
-    end
-    subgraph Sim["la_light/"]
-        S["SimulationSession"] --> C["Bộ điều khiển<br/>LLM · Max-Pressure · Fixed"]
-        C --> G["SafetyGuard"]
-        G --> SUMO["SUMO<br/>(TransSimHub)"]
-    end
-    UI <-->|HTTPS / WS| API
-    API --> RM --> S
-    API --> CS --> YOLO
-    M -->|observation| C
-    C <-->|tool calls| LLM["LLM API<br/>(OpenAI-compatible)"]
-    API --- DB[("SQLite<br/>(đổi được sang Postgres)")]
-```
+![Kiến trúc tổng thể SmartLight](docs/assets/architecture.png)
 
 | Tầng | Công nghệ |
 |---|---|
