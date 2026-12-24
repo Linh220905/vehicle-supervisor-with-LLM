@@ -45,7 +45,7 @@ const FEATURES: Record<
     label: "Camera ROI",
     title: "Nhận diện & đếm xe theo từng làn",
     detail: "Phân tích luồng video/RTSP theo vùng ROI vẽ trực tiếp trên ảnh chụp nút giao và truyền số liệu về bộ điều khiển.",
-    badge: "YOLO / Mock Plugin",
+    badge: "YOLO12m + ByteTrack",
     color: "text-sky-300 border-sky-400/30 bg-sky-500/15",
   },
   llm: {

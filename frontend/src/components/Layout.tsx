@@ -95,7 +95,7 @@ export default function Layout() {
                     health.data.sim_mode === "real" ? "bg-emerald-500 animate-pulse" : "bg-sky-400"
                   }`}
                 />
-                {health.data.sim_mode === "real" ? "SUMO thật" : "Mô phỏng"}
+                {health.data.sim_mode === "real" ? "SUMO" : "Mô phỏng"}
               </span>
             </div>
           )}

@@ -82,7 +82,7 @@ export default function OccupancyBars({ staticInfo, state, phaseId }: {
       </div>
       {camera && (
         <p className="pt-1 text-[10px] text-slate-500 dark:text-slate-400">
-          Ghi chú: <b>CAM</b> = độ đông ước lượng từ camera; <b>SUMO</b> = cảm biến mô phỏng khép kín
+          Chú giải: <b>CAM</b> = độ đông ước lượng từ camera; <b>SUMO</b> = cảm biến mô phỏng khép kín
           {cameraOnly ? <>; <b>không có</b> = camera không đọc được hướng này (chế độ chỉ dùng camera)</> : null}.
         </p>
       )}
