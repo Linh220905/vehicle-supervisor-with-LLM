@@ -1,0 +1,97 @@
+name: Deploy
+
+# Continuous deployment after CI passes on main.
+#   1. build (GitHub runner): docker image -> ghcr.io/<owner>/smartlight:{latest,<sha>}
+#   2. deploy (VPS, over SSH): update the checkout (compose file, calibration, models), pull the image and
+#      restart ONLY the smartlight container. Nothing is built on the VPS (it is shared with other services).
+# Repository secrets (Settings -> Secrets and variables -> Actions):
+#   VPS_HOST     public IP of the VPS
+#   VPS_USER     SSH user (azureuser)
+#   VPS_SSH_KEY  private deploy key; its public key is in ~/.ssh/authorized_keys on the VPS
+# One-time VPS setup and data layout: project_docs/deploy.md
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/smartlight" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: |
+            INSTALL_SUMO=true
+            INSTALL_MODEL=false
+          tags: |
+            ${{ steps.name.outputs.image }}:latest
+            ${{ steps.name.outputs.image }}:${{ github.event.workflow_run.head_sha || github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Pull and restart on the VPS
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          IMAGE: ${{ needs.build.outputs.image }}:${{ github.event.workflow_run.head_sha || github.sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: IMAGE,GHCR_USER,GHCR_TOKEN
+          command_timeout: 10m
+          script: |
+            set -euo pipefail
+            cd ~/smartlight
+            git fetch --quiet origin main
+            git reset --hard origin/main   # .env (untracked) and ../smartlight-data are not touched
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+            export SMARTLIGHT_IMAGE="$IMAGE"
+            docker compose -f docker-compose.prod.yml pull --quiet
+            docker compose -f docker-compose.prod.yml up -d --no-build smartlight
+            docker logout ghcr.io >/dev/null
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8010/api/health >/dev/null; then
+                echo "healthy: $IMAGE"
+                # keep the 3 newest smartlight images; never prune other services' images
+                docker images "${IMAGE%:*}" --format '{{.ID}}' | awk '!seen[$0]++' | tail -n +4 | xargs -r docker rmi >/dev/null 2>&1 || true
+                exit 0
+              fi
+              sleep 3
+            done
+            echo "SmartLight did not become healthy" >&2
+            docker compose -f docker-compose.prod.yml logs --tail 80 smartlight >&2
+            exit 1
