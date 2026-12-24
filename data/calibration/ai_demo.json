@@ -1,0 +1,153 @@
+{
+ "note": "ROI pixel polygons on 1280x720 frames: only the approach lanes before the stop line. Speed calibration is automatic (vision/autocalib.py, method M3).",
+ "videos": [
+  {
+   "name": "ai_ambulance_a",
+   "title": "Ngã tư có xe cứu thương (A)",
+   "background": "bg1.png",
+   "roi": [
+    [
+     0,
+     330
+    ],
+    [
+     290,
+     195
+    ],
+    [
+     590,
+     160
+    ],
+    [
+     1150,
+     395
+    ],
+    [
+     1135,
+     500
+    ],
+    [
+     0,
+     540
+    ]
+   ],
+   "vp_road": [
+    472,
+    110
+   ],
+   "vp_road_note": "Ghi de thu cong: giao diem 2 canh ben cua ROI. Video AI co phoi canh khong nhat quan (mep duong hoi tu (817,4), vach lan hoi tu (464,4)), quy dao xe khong cho diem tu hop ly."
+  },
+  {
+   "name": "ai_ambulance_b",
+   "title": "Ngã tư có xe cứu thương 115 (B)",
+   "background": "bg5.png",
+   "roi": [
+    [
+     215,
+     265
+    ],
+    [
+     520,
+     205
+    ],
+    [
+     1280,
+     378
+    ],
+    [
+     1280,
+     520
+    ],
+    [
+     205,
+     555
+    ]
+   ]
+  },
+  {
+   "name": "ai_light_traffic",
+   "title": "Ngã tư vắng xe",
+   "background": "bg2.png",
+   "roi": [
+    [
+     320,
+     190
+    ],
+    [
+     415,
+     185
+    ],
+    [
+     900,
+     421
+    ],
+    [
+     290,
+     495
+    ]
+   ]
+  },
+  {
+   "name": "ai_stalled_sedan",
+   "title": "Ngã tư có xe chết máy",
+   "background": "bg3.png",
+   "roi": [
+    [
+     0,
+     330
+    ],
+    [
+     240,
+     150
+    ],
+    [
+     450,
+     130
+    ],
+    [
+     1180,
+     470
+    ],
+    [
+     1240,
+     500
+    ],
+    [
+     0,
+     630
+    ]
+   ]
+  },
+  {
+   "name": "ai_traffic",
+   "title": "Ngã tư đông xe",
+   "background": "bg4.png",
+   "roi": [
+    [
+     120,
+     290
+    ],
+    [
+     230,
+     160
+    ],
+    [
+     330,
+     155
+    ],
+    [
+     560,
+     300
+    ],
+    [
+     985,
+     455
+    ],
+    [
+     130,
+     580
+    ]
+   ]
+  }
+ ]
+}

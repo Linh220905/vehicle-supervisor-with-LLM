@@ -176,3 +176,70 @@ phần công thức (homography + ước lượng), còn độ chính xác của
 - Điểm bám là cạnh dưới bbox. Khi xe bị che một phần, điểm này nhảy và tạo nhiễu; trung vị theo thời
   gian làm giảm ảnh hưởng nhưng không loại bỏ hết.
 - Video file chạy ở 10 fps. Camera thật cần ≥ 10 fps để ByteTrack bám xe máy ổn định.
+
+## 8. Tự hiệu chuẩn (không cần vạch, áp dụng cho mọi video)
+
+Vạch kẻ đường ở các mục trên chỉ dùng làm **nhãn (ground truth)**. Khi chạy thật, hệ thống phải tự ra km/h
+từ những gì YOLO thấy. Code: `vision/autocalib.py`; chấm điểm: `vision/eval_autocalib.py`,
+`vision/autocalib_eval.py`.
+
+### 8.1 Các phương pháp đã thử
+
+Mọi phương pháp dùng chung một bộ track (YOLO v6 + ByteTrack + chống rung) và cùng `SpeedEstimator`. Chỉ
+khác nhau ở cách dựng mặt phẳng đường:
+
+- **B0:** một hệ số m/px cho cả ảnh, lấy từ chiều ngang trung vị của ô tô. Đây là cách cũ.
+- **M1 / M2:** điểm tụ của đường lấy từ quỹ đạo xe; tiêu cự lấy theo góc nhìn giả định (50–80°); thước đo là
+  ô tô 1,8 m (M1) hoặc xe máy 0,74 m (M2).
+- **M3:** điểm tụ đường từ quỹ đạo xe; **điểm tụ thẳng đứng** từ cột và mép nhà (đoạn thẳng LSD + RANSAC)
+  dùng để tính tiêu cự `f² = −(v₁ − c)·(v₃ − c)` và pháp tuyến mặt đường; thước đo là ô tô hoặc xe máy.
+
+### 8.2 Kết quả so với nhãn vạch kẻ đường (92 xe mỗi video)
+
+| Phương pháp | IMG_9468 MAE | sai số trung vị | IMG_9472 MAE | sai số trung vị |
+|---|---:|---:|---:|---:|
+| B0 m/px cố định | 14,8 km/h | 45 % | 20,3 km/h | 74 % |
+| M1 FOV 60° + ô tô | 24,2 | 71 % | 3,3 | 12 % |
+| M2 FOV 60° + xe máy | 7,8 | 23 % | **1,5** | **4,8 %** |
+| M2 FOV 70° + xe máy | **0,7** | **1,9 %** | 3,5 | 13 % |
+| M3 VP thẳng đứng + ô tô | 20,5 | 60 % | 3,2 | 12 % |
+| **M3 VP thẳng đứng + xe máy (chọn)** | **3,2** | **9,2 %** | **1,9** | **6,5 %** |
+
+Nhận xét:
+
+- **Xe máy là thước tốt.** Đo trên nhãn, chiều ngang hộp bao xe máy là 0,74 m và gần như không đổi theo
+  khoảng cách (0,76 m ở gần, 0,73 m ở xa). Ô tô thì dao động 1,2–2,6 m vì bị che và bị nhìn xiên.
+- **Tiêu cự quyết định tỉ lệ theo chiều dọc đường.** Chiều ngang và chiều cao của xe không phụ thuộc tiêu
+  cự (đã kiểm), nên không thay được bước 2. Góc nhìn cố định chỉ đúng cho từng video: IMG_9472 có zoom nên
+  tiêu cự lớn hơn. M3 tự đo tiêu cự (1514 và 1668 px; giá trị cho sai số 0 là khoảng 1350 và 1600 px), nên
+  là phương pháp duy nhất tốt trên cả hai video.
+- M3 cho kết quả hơi cao (+5–9 %) vì tiêu cự đo được hơi lớn. Mới có 2 video nên chưa hiệu chỉnh hệ số này,
+  để tránh khớp quá mức (overfit).
+
+### 8.3 Các bảo vệ khi chạy trên video lạ
+
+- Chỉ dùng **phần quỹ đạo nằm trong ROI làn tới** và **quỹ đạo thẳng** (RMS ≤ 4 px), vì ở ngã tư nhiều xe rẽ.
+- Điểm tụ đường phải nằm **phía trên** mọi điểm xe chạm đường.
+- Bỏ các đoạn thẳng của vạch làn khi tìm điểm tụ thẳng đứng.
+- Nếu tiêu cự đo được nằm ngoài khoảng 0,5–1,6 × chiều rộng ảnh (góc nhìn khoảng 35–90°) thì dùng góc mặc
+  định 60°.
+
+### 8.4 Áp dụng cho 5 video AI (demo web)
+
+`python -m vision.render_demo data/calibration/ai_demo.json` tạo `data/videos/precomputed/ai_*_yolo.mp4`
+và `.json` (thông số hiệu chuẩn, thống kê mỗi giây).
+
+| Video | f (px) | Camera cao | Xe có vận tốc | Trung vị | Xe ưu tiên |
+|---|---:|---:|---:|---:|---|
+| ai_ambulance_a | 1583 | 3,9 m | 40 | 12,5 km/h | #56 |
+| ai_ambulance_b | 2018 | 3,4 m | 31 | 14,3 km/h | #22 |
+| ai_light_traffic | 873 | 4,9 m | 9 | 41,1 km/h | – |
+| ai_stalled_sedan | 1043 | 3,2 m | 30 | 20,9 km/h | – |
+| ai_traffic | 1052 | 4,2 m | 31 | 38,0 km/h | – |
+
+Riêng `ai_ambulance_a`, điểm tụ đường được **khai báo tay** (giao điểm 2 cạnh bên ROI). Lý do: video AI có
+phối cảnh không nhất quán (mép đường hội tụ ở (817, 4), vạch làn ở (464, 4)), và quỹ đạo xe không cho điểm
+tụ hợp lý. Video quay thật không gặp vấn đề này. Với video AI, km/h chỉ mang tính minh hoạ.
+
+Xe ưu tiên: một track được tính là xe ưu tiên khi có ít nhất 5 hộp `emergency` với độ tin cậy ≥ 0,7 (ngưỡng
+của model v6). 3 video không có xe cứu thương không bị báo nhầm.
