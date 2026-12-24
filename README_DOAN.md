@@ -69,7 +69,7 @@ Chi tiết ở [project_docs/handoff/](project_docs/handoff/).
 Bản đầy đủ: [project_docs/SRS.md](project_docs/SRS.md).
 
 **Tác nhân:**
-- Người dùng: Admin, Operator (người vận hành), Viewer (người xem).
+- Người dùng: Admin, Operator (người vận hành), Supervisor (giám sát viên), Viewer (người xem).
 - Hệ thống ngoài: dịch vụ LLM, SUMO, Camera.
 
 | ID | Use case | Actor |
@@ -80,13 +80,14 @@ Bản đầy đủ: [project_docs/SRS.md](project_docs/SRS.md).
 | UC04 | Quản lý camera, vẽ ROI, xem trước | Admin (xem trước: Operator) |
 | UC05 | Quản lý kịch bản sự kiện | Operator |
 | UC06 | Tạo và bắt đầu lần chạy | Operator |
-| UC07 | Tạm dừng, tiếp tục, dừng lần chạy | Operator |
+| UC07 | Tạm dừng, tiếp tục, dừng lần chạy | Supervisor |
 | UC08 | Giám sát trực tiếp | Viewer |
-| UC09 | Can thiệp thủ công (ép pha trong N bước) | Operator |
+| UC09 | Can thiệp thủ công (ép pha trong N bước; hủy: Supervisor) | Operator |
 | UC10 | Xem lịch sử, phát lại từng bước | Viewer |
 | UC11 | So sánh lần chạy, xuất CSV/JSON | Viewer |
+| UC12 | Quản lý địa điểm trên bản đồ | Admin |
 
-Yêu cầu chức năng FR01 đến FR13 và phi chức năng NFR01 đến NFR08, kèm ca kiểm thử tương ứng, nằm trong SRS mục 4 và 5. Yêu cầu quan trọng nhất khi làm việc đa agent là **NFR01**: mọi thứ phải chạy được ở chế độ mock, không cần SUMO, LLM hay GPU.
+Yêu cầu chức năng FR-01 đến FR-17 và phi chức năng NFR-01 đến NFR-12, kèm ca kiểm thử tương ứng, nằm trong SRS mục 4 và 5. Yêu cầu quan trọng nhất khi làm việc đa agent là **NFR-01**: mọi thứ phải chạy được ở chế độ mock, không cần SUMO, LLM hay GPU.
 
 ---
 
@@ -404,7 +405,7 @@ Trạng thái chi tiết ở [project_docs/handoff/](project_docs/handoff/).
 | T15 | A4 | Trang Giám sát trực tiếp | Xong |
 | T16 | A2 | Camera và bộ nhận diện giả lập, LaneCounter | Xong |
 | T20 | A1 | `SimulationSession` và các bộ điều khiển | Xong |
-| T21 | A1 | Viết lại `run_*.py` để dùng session | Không làm: giữ nguyên CLI để không đụng code nghiên cứu (NFR06) |
+| T21 | A1 | Viết lại `run_*.py` để dùng session | Không làm: giữ nguyên CLI để không đụng code nghiên cứu (NFR-06) |
 | T22 | A1 | Tạm dừng, tiếp tục, dừng, ép pha an toàn luồng | Xong |
 | T23 | A3 | `SIM_MODE=real`, lưu từng bước, `/steps` | Xong |
 | T24 | A3 | Cấu hình LLM (mã hóa key), kiểm tra kết nối, API kịch bản và sự kiện | Xong |

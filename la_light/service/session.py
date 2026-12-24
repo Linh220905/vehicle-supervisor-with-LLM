@@ -19,7 +19,16 @@ from loguru import logger
 
 from la_light.runtime import PROJECT_ROOT
 from la_light.service.config import RunConfig, RunSummary
-from la_light.service.controllers import Controller, DecisionContext, DecisionResult, build_controller, mp_phase
+from la_light.service.controllers import (
+    OCCUPANCY_CONTROLLERS,
+    CameraOfflineRotation,
+    Controller,
+    DecisionContext,
+    DecisionResult,
+    build_controller,
+    camera_offline,
+    mp_phase,
+)
 from la_light.service.messages import build_state, build_static, message
 from la_light.service.safety import SafetyGuard
 
@@ -188,6 +197,7 @@ class SimulationSession:
         self.controller = controller or build_controller(config)
         self.control = SessionControl()
         self.alerts = AlertTracker()
+        self.offline_rotation = CameraOfflineRotation()
 
     # ---- thread-safe controls -------------------------------------------------
     def pause(self) -> None:
@@ -261,6 +271,7 @@ class SimulationSession:
                     camera=camera,
                 )
                 override = self.control.take_override()
+                rotating = False  # the camera-offline fixed cycle is already the failsafe
                 if override is not None:
                     result = DecisionResult(
                         phase_id=override["phase_id"] % phase_num,
@@ -269,7 +280,11 @@ class SimulationSession:
                         mp_phase_id=mp_phase(env, phase_num, cfg.observation_source, camera),
                     )
                     counters["overrides"] += 1
+                elif self.controller.name in OCCUPANCY_CONTROLLERS and camera_offline(cfg.observation_source, camera):
+                    result = self.offline_rotation.decide(sim_time, phase_id, phase_num)
+                    rotating = True
                 else:
+                    self.offline_rotation.reset()
                     result = self.controller.decide(ctx)
                 counters["llm"] += result.source == "llm"
                 if result.source == "traditional_fallback":
@@ -281,7 +296,7 @@ class SimulationSession:
                 det_states = state["detector_state"]
                 all_det_failed = bool(det_states) and all(s != "Work" for s in det_states.values())
                 cam_offline = state["camera"] is not None and state["camera"].get("status") == "offline"
-                all_inputs_lost = (
+                all_inputs_lost = not rotating and (
                     cam_offline if cfg.observation_source == "camera" else (all_det_failed and cam_offline)
                 )
                 guard = safety.enforce(

@@ -47,7 +47,7 @@ package la_light.service {
     decide(ctx): DecisionResult
   }
   class LLMController
-  class MaxPressureController
+  class MaxPressureController <<cũng là dự phòng của LLM>>
   class FixTimeController
   class ManualController
   class DecisionResult {
@@ -80,17 +80,35 @@ package vision {
     detect(frame): list[Detection]
   }
   class MockDetector
-  class CustomDetector <<model của bạn>>
+  class CustomDetector <<YOLO12m của nhóm>> {
+    model_path, imgsz, conf
+    track: bool (ByteTrack)
+    detect(frame): list[Detection]
+  }
   interface FrameSource {
     read(): frame
   }
+  class VideoFileSource
+  class RtspSource {
+    retry_seconds = 5
+  }
+  class SumoScreenshotSource
+  class MockFrameSource
   class LaneCounter {
     count(dets, w, h): CameraObservation
+  }
+  class LineCounter {
+    update(dets, w, h)
+    summary(): flow/phút
+  }
+  class Stabilizer {
+    update(frame, boxes): homography
   }
   class CameraPipeline {
     start() / stop()
     latest_observation(): dict
     latest_jpeg(): bytes
+    stale_seconds = 3
   }
 }
 
@@ -111,6 +129,7 @@ package backend.app {
   class Run <<table>>
   class RunStep <<table>>
   class OverrideLog <<table>>
+  class Location <<table>>
 }
 
 RunConfig *-- LLMSettings
@@ -134,6 +153,12 @@ CameraConfig *-- RoiConfig
 CameraPipeline --> VehicleDetector
 CameraPipeline --> FrameSource
 CameraPipeline --> LaneCounter
+CameraPipeline --> "0..1" LineCounter
+CameraPipeline --> "0..1" Stabilizer
+FrameSource <|.. VideoFileSource
+FrameSource <|.. RtspSource
+FrameSource <|.. SumoScreenshotSource
+FrameSource <|.. MockFrameSource
 VehicleDetector <|.. MockDetector
 VehicleDetector <|.. CustomDetector
 VehicleDetector ..> Detection
@@ -148,4 +173,5 @@ Run "1" *-- "*" OverrideLog
 Run --> LLMProfile
 Run --> Camera
 Run --> User
+Location --> "0..1" Camera
 @enduml

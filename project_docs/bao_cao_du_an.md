@@ -43,7 +43,7 @@ Xây dựng **SmartLight Control Center**, một ứng dụng web cho trung tâm
 - **Điều khiển bằng LLM** có giải thích cho từng quyết định. Khi LLM lỗi thì tự chuyển sang Max-Pressure. Người vận hành có thể **ép pha** khi cần.
 - **Đếm xe bằng camera** và đưa kết quả cho LLM như một nguồn quan sát. Bộ nhận diện là plugin, đã gắn model YOLO do nhóm huấn luyện.
 - **Chạy kịch bản** có tai nạn, xe ưu tiên, cảm biến hỏng, rồi **so sánh** LLM với Max-Pressure và đèn cố định.
-- **Quản lý** người dùng (3 vai trò), camera và vùng ROI, cấu hình LLM, kịch bản sự kiện, địa điểm trên bản đồ, lịch sử chạy.
+- **Quản lý** người dùng (4 vai trò), camera và vùng ROI, cấu hình LLM, kịch bản sự kiện, địa điểm trên bản đồ, lịch sử chạy.
 
 ### 1.3 Phạm vi
 
@@ -81,11 +81,14 @@ Bản đầy đủ nằm ở `project_docs/SRS.md`. Mục này tóm tắt các �
 | Tác nhân | Loại | Quyền chính |
 |---|---|---|
 | **Admin** (Quản trị) | Người dùng | Toàn quyền: người dùng, cấu hình LLM, camera và ROI, địa điểm, cộng thêm mọi quyền của Operator |
-| **Operator** (Vận hành) | Người dùng | Tạo và điều khiển lần chạy, ép pha, tạo file sự kiện, bật/tắt xem trước camera, xem (không sửa) cấu hình LLM |
-| **Viewer** (Người xem) | Người dùng | Chỉ xem: giám sát, bản đồ, lịch sử, so sánh, camera đang chạy, xuất báo cáo |
-| Dịch vụ LLM | Hệ thống ngoài | API tương thích OpenAI (OpenAI, DeepSeek, Gemini, Ollama...) |
-| SUMO | Hệ thống ngoài | Trình mô phỏng giao thông, gọi qua TransSimHub và TraCI/libsumo |
+| **Operator** (Vận hành) | Người dùng | Quyền của Supervisor, cộng thêm: tạo lần chạy, ép pha, tạo file sự kiện, bật/tắt xem trước camera |
+| **Supervisor** (Giám sát viên) | Người dùng | Quyền của Viewer, cộng thêm: tạm dừng, tiếp tục, dừng lần chạy, hủy ép pha, xem trang camera và cấu hình LLM (chỉ đọc). Không tạo lần chạy, không ép pha |
+| **Viewer** (Người xem) | Người dùng | Chỉ xem: giám sát, bản đồ, lịch sử, so sánh, xuất báo cáo |
 | Camera | Hệ thống ngoài | File video, camera IP (RTSP/HTTP), ảnh chụp SUMO-GUI |
+| Dịch vụ LLM | Hệ thống ngoài | API tương thích OpenAI (OpenAI, DeepSeek, Gemini, Ollama...) |
+| SUMO | Hệ thống ngoài | Trình mô phỏng giao thông, gọi qua TransSimHub và TraCI/libsumo; đóng vai tủ điều khiển đèn |
+
+Vai trò `supervisor` được thêm ngày 17/12/2026 (`backend/app/deps.py: control_or_admin`, test `backend/tests/test_supervisor_role.py`).
 
 ### 2.2 Use case chính
 
@@ -97,67 +100,93 @@ Bản đầy đủ nằm ở `project_docs/SRS.md`. Mục này tóm tắt các �
 | UC04 | Quản lý camera, vẽ ROI, xem trước | Admin (xem trước: Operator) |
 | UC05 | Quản lý kịch bản sự kiện | Operator |
 | UC06 | Tạo và bắt đầu lần chạy | Operator |
-| UC07 | Tạm dừng, tiếp tục, dừng lần chạy | Operator |
+| UC07 | Tạm dừng, tiếp tục, dừng lần chạy | Supervisor |
 | UC08 | Giám sát trực tiếp | Viewer |
-| UC09 | Can thiệp thủ công (ép pha trong N bước) | Operator |
+| UC09 | Can thiệp thủ công (ép pha trong N bước; hủy ép pha: Supervisor) | Operator |
 | UC10 | Xem lịch sử, phát lại từng bước | Viewer |
 | UC11 | So sánh lần chạy, xuất CSV/JSON | Viewer |
+| UC12 | Quản lý địa điểm trên bản đồ | Admin |
 
-Vai trò cao hơn kế thừa quyền của vai trò thấp hơn: Admin làm được mọi việc của Operator, Operator làm được mọi việc của Viewer. Sơ đồ use case: `project_docs/diagrams/use_case.puml`. Đặc tả chi tiết UC06, UC08, UC09 (luồng chính, luồng ngoại lệ, mã lỗi) nằm ở `project_docs/SRS.md` mục 3.
+Vai trò cao hơn kế thừa quyền của vai trò thấp hơn: Admin → Operator → Supervisor → Viewer. Sơ đồ use case: `project_docs/diagrams/use_case.puml`. Đặc tả chi tiết UC02, UC04, UC06, UC07, UC08, UC09 (luồng chính, luồng ngoại lệ, mã lỗi) nằm ở `project_docs/SRS.md` mục 3.
 
-Ngoài 11 use case trong SRS, nhóm bổ sung chức năng **Bản đồ giao thông** (task T47): quản lý địa điểm (`/api/locations`), trang Bản đồ dùng Leaflet + OpenStreetMap, tạo lần chạy từ một địa điểm.
+UC12 **Bản đồ giao thông** (task T47): quản lý địa điểm (`/api/locations`), trang Bản đồ dùng Leaflet + OpenStreetMap, tạo lần chạy từ một địa điểm.
 
 ```mermaid
 flowchart LR
     V([Viewer]) --- UC01[UC01 Đăng nhập] & UC08[UC08 Giám sát trực tiếp] & UC10[UC10 Lịch sử, phát lại] & UC11[UC11 So sánh, xuất file]
-    O([Operator]) --- UC05[UC05 Kịch bản sự kiện] & UC06[UC06 Tạo lần chạy] & UC07[UC07 Tạm dừng / dừng] & UC09[UC09 Ép pha] & UC04p[UC04 Xem trước camera]
-    A([Admin]) --- UC02[UC02 Người dùng] & UC03[UC03 Cấu hình LLM] & UC04[UC04 Camera, ROI] & MAP[T47 Địa điểm bản đồ]
-    O -. kế thừa .-> V
+    S([Supervisor]) --- UC07[UC07 Tạm dừng / tiếp tục / dừng] & UC09h[UC09 Hủy ép pha]
+    O([Operator]) --- UC05[UC05 Kịch bản sự kiện] & UC06[UC06 Tạo lần chạy] & UC09[UC09 Ép pha] & UC04p[UC04 Xem trước camera]
+    A([Admin]) --- UC02[UC02 Người dùng] & UC03[UC03 Cấu hình LLM] & UC04[UC04 Camera, ROI] & MAP[UC12 Địa điểm bản đồ]
+    S -. kế thừa .-> V
+    O -. kế thừa .-> S
     A -. kế thừa .-> O
 ```
 
 ### 2.3 Yêu cầu chức năng
 
-| ID | Yêu cầu | UC | Test tương ứng |
+| ID | Yêu cầu | UC | Kiểm thử |
 |---|---|---|---|
-| FR01 | Xác thực JWT; 3 vai trò `admin`/`operator`/`viewer`; tài khoản bị khóa không đăng nhập được | UC01–02 | `backend/tests/test_auth_users.py` |
-| FR02 | Lưu cấu hình LLM; API key mã hóa Fernet, chỉ trả về 4 ký tự cuối; nút kiểm tra kết nối | UC03 | `test_llm_profile_*`, `test_api_key_encrypted_at_rest` |
-| FR03 | Camera nguồn `video_file`/`rtsp`/`sumo_screenshot`/`mock`; ROI đa giác chuẩn hóa 0..1 gắn `movement_id`; xem trước, ảnh chụp, MJPEG | UC04 | `test_camera_*`, `vision/tests` |
-| FR04 | Tạo file sự kiện qua form; kiểm tra tên đường, cảm biến, mã trùng bằng đúng bộ phân tích của lõi | UC05 | `test_scenarios_and_event_configs` |
-| FR05 | Chọn bộ điều khiển `llm`/`maxpressure`/`fixtime`/`manual` | UC06 | `la_light/service/tests/test_session.py` |
-| FR06 | Chọn nguồn quan sát `detector`/`camera`/`fused`; LLM có thêm tool `get_camera_observation` | UC06 | `test_camera_mode_mp_and_llm_snapshot`, `test_run_with_camera_observation` |
-| FR07 | Đẩy trạng thái mỗi bước qua WebSocket; message đúng JSON Schema | UC08 | `backend/tests/test_ws.py` |
-| FR08 | Hiển thị giải thích, tool đã gọi, độ trễ, so sánh với Max-Pressure | UC08 | `frontend/src/test/frontend.test.tsx`, e2e |
-| FR09 | Ép pha có ghi nhật ký người thực hiện và thời điểm | UC09 | `test_pause_resume_override_stop`, `test_override_applies_to_decisions` |
-| FR10 | LLM lỗi hoặc trả kết quả sai thì dùng Max-Pressure và phát cảnh báo `LLM_FALLBACK` | UC08 | `test_llm_api_error_falls_back_to_mp` |
-| FR11 | Lưu mọi bước (trạng thái và quyết định); phát lại bằng thanh trượt | UC10 | `test_create_run_and_finish` |
-| FR12 | So sánh thời gian di chuyển và thời gian chờ, tách xe thường và xe ưu tiên; xuất CSV/JSON | UC11 | `test_compare_and_export` |
-| FR13 | Cảnh báo khi trạng thái chuyển: xe ưu tiên, tai nạn, hỏng cảm biến, mất camera | UC08 | `test_alerts_fire_once_per_transition`, `test_camera_offline_alert` |
+| FR-01 | Xác thực JWT; 4 vai trò `admin`/`operator`/`supervisor`/`viewer`; tài khoản bị khóa không đăng nhập được | UC01–02 | `test_auth_users.py`, `test_supervisor_role.py`, `test_permissions.py`, `roles.test.tsx` |
+| FR-02 | Lưu cấu hình LLM; API key mã hóa (Fernet), API chỉ trả về 4 ký tự cuối; có nút kiểm tra kết nối | UC03 | `test_llm_profile_*`, `test_api_key_encrypted_at_rest` |
+| FR-03 | Camera với nguồn `video_file`/`rtsp`/`sumo_screenshot`/`mock`; ROI là đa giác chuẩn hóa 0..1 gắn `movement_id`; xem trước, ảnh chụp, luồng MJPEG; tải video lên máy chủ | UC04 | `test_camera_*`, `test_camera_uploads.py`, `vision/tests` |
+| FR-04 | Tạo file sự kiện qua form; kiểm tra tên đường, cảm biến, mã trùng bằng đúng bộ phân tích của lõi | UC05 | `test_scenarios_and_event_configs` |
+| FR-05 | Chọn bộ điều khiển `llm`/`maxpressure`/`fixtime`/`manual` | UC06 | `test_session.py` |
+| FR-06 | Chọn nguồn quan sát `detector`/`camera`/`fused`. Với `fused`, hướng nào camera có số liệu thì dùng camera, hướng còn lại dùng cảm biến. LLM có thêm tool `get_camera_observation` | UC06 | `test_camera_mode_mp_and_llm_snapshot`, `test_run_with_camera_observation`, `test_fused_camera_first.py` |
+| FR-07 | Đẩy trạng thái mỗi bước qua WebSocket ngay sau khi bước xong; message đúng JSON Schema | UC08 | `test_ws.py` |
+| FR-08 | Hiển thị giải thích, tool đã gọi, độ trễ, so sánh với Max-Pressure | UC08 | `frontend.test.tsx`, e2e |
+| FR-09 | Ép pha có ghi nhật ký người thực hiện và thời điểm; hủy ép pha | UC09 | `test_pause_resume_override_stop`, `test_override_applies_to_decisions` |
+| FR-10 | LLM lỗi hoặc trả kết quả sai thì dùng Max-Pressure và phát cảnh báo `LLM_FALLBACK` | UC08 | `test_llm_api_error_falls_back_to_mp` |
+| FR-11 | Lưu mọi bước (trạng thái + quyết định); phát lại theo thanh trượt | UC10 | `test_create_run_and_finish` |
+| FR-12 | So sánh thời gian di chuyển và thời gian chờ, tách xe thường và xe ưu tiên; xuất CSV/JSON | UC11 | `test_compare_and_export` |
+| FR-13 | Cảnh báo khi trạng thái chuyển: xe ưu tiên, tai nạn, hỏng cảm biến, mất camera | UC08 | `test_alerts_fire_once_per_transition`, `test_camera_offline_alert` |
+| FR-14 | **Đếm xe bằng YOLO:** nhận diện 5 lớp xe trên mỗi khung hình. Xe được gán vào ROI theo điểm neo. Hệ thống ước lượng độ chiếm dụng theo từng hướng; tùy chọn đếm qua vạch bằng ByteTrack để ra lưu lượng xe/phút; ổn định ảnh khi camera rung | UC04, UC08 | `test_real_model_counts_vehicles_on_sample`, `test_counter_assigns_by_anchor_and_estimates_occupancy`, `test_counts_each_track_once_inside_the_lane`, `test_flow_per_minute`, `test_stabilizer_recovers_a_camera_shift` |
+| FR-15 | **Max-Pressure:** chọn pha có tổng độ chiếm dụng lớn nhất trên tập hướng mà pha đó cho đi (`phase2movements` của lõi). Dùng làm bộ điều khiển, lời khuyên cho LLM và phương án dự phòng; tính được từ cảm biến hoặc từ camera | UC06, UC08 | `test_maxpressure_session_emits_valid_messages`, `test_session_maxpressure_real_sumo`, `test_camera_mode_mp_and_llm_snapshot` |
+| FR-16 | **Ràng buộc an toàn khi chuyển pha:** mọi quyết định (LLM, MP, đèn cố định, ép pha) chỉ là chỉ số pha trong `0..phase_num-1`. Pha nằm ngoài khoảng này không bao giờ được gửi tới SUMO | UC06, UC09 | `test_llm_api_error_falls_back_to_mp`, `test_runs.py` (`INVALID_PHASE`) |
+| FR-17 | Quản lý địa điểm nút giao trên bản đồ (Leaflet + OpenStreetMap); tạo lần chạy từ một địa điểm | UC12 | `test_locations.py`, `map.test.tsx` |
 
 ### 2.4 Yêu cầu phi chức năng
 
-| ID | Yêu cầu | Cách đáp ứng |
+Mỗi yêu cầu có chỉ tiêu đo được, cách đo và kết quả đo gần nhất.
+
+| ID | Loại | Yêu cầu (chỉ tiêu đo được) | Cách đo | Kết quả |
+|---|---|---|---|---|
+| NFR-01 | Khả năng kiểm thử | 100% use case UC01–UC12 chạy được ở `SIM_MODE=mock` trên máy **không** cài SUMO, không có API key LLM, không có GPU | Chạy `pytest -m "not sumo and not llm"` và demo mock | 63/63 test đạt (06/12/2026) |
+| NFR-02 | Cài đặt | Máy có Docker: chạy được bằng **1 lệnh** `docker compose up --build`. Không có Docker: chạy được bằng các lệnh pip/npm ở README_DOAN mục 9 | Làm theo README trên máy sạch | Lệnh pip/npm: đạt. Docker: chưa build thử |
+| NFR-03 | Bảo mật | 0 API key dạng rõ trong mã nguồn và trong DB; mật khẩu admin đặt qua biến `ADMIN_PASSWORD` trong `.env` (giá trị mặc định `admin123` chỉ dùng cho demo, phải đổi khi triển khai). API trả tối đa 4 ký tự cuối của key. Mật khẩu băm bcrypt. Token hết hạn sau 720 phút. Đổi vai trò hoặc khóa tài khoản có hiệu lực ở **request kế tiếp** | `test_api_key_encrypted_at_rest`, `test_permissions.py` | Đạt |
+| NFR-04 | Chất lượng mã | Độ phủ test backend ≥ 70% | `pytest --cov` | 91% |
+| NFR-05 | Khả dụng | 100% nhãn giao diện bằng tiếng Việt. Không có thanh cuộn ngang ở độ rộng 1280px và 390px (điện thoại) | E2E Playwright ở 1500px và 390px | Đạt, 0 lỗi console |
+| NFR-06 | Tương thích | CLI gốc `run_*.py` chạy hết kịch bản, không lỗi, kết quả giữ nguyên định dạng | `test_cli_still_runs` | Đạt |
+| NFR-07 | Chịu lỗi | (a) Camera không có khung hình mới quá **3 giây** thì chuyển `offline`, và cảnh báo `CAMERA_OFFLINE` phát ở bước quyết định kế tiếp. Với `fused`, cùng bước đó dùng cảm biến cho mọi hướng. (b) Mỗi lời gọi LLM chờ tối đa **10 giây**. Lỗi hoặc sai định dạng thì nhắc lại tối đa **1 lần**, rồi dùng Max-Pressure **trong cùng bước**. (c) Camera RTSP mất kết nối thì thử lại mỗi **5 giây**. (d) Lỗi camera hoặc LLM làm **0** lần chạy chuyển `failed` | `test_pipeline_runs_and_goes_offline_when_stale`, `test_camera_offline_alert`, `test_fuse_occupancy_offline_camera_uses_all_sumo`, `test_llm_api_error_falls_back_to_mp` | Đạt |
+| NFR-08 | Bảo trì | `contracts/openapi.json` có 0 khác biệt so với code. 100% message WebSocket khớp `ws_messages.schema.json` | `export_openapi --check`, `test_ws.py` | Đạt |
+| NFR-09 | Hiệu năng | Bộ nhận diện YOLO xử lý một khung 1080p trong ≤ **50 ms** trên GPU RTX 5060 Ti (≥ 20 khung/giây) | Đo trên video IMG_9472, ảnh 960px | ~17 ms/khung |
+| NFR-10 | Độ chính xác | Trên video kiểm thử IMG_9472 (không dùng để huấn luyện, nhãn kiểm tay): **F1 ≥ 0.75** và **mAP50 ≥ 0.80** | `camera-perception/scripts/eval_street_test.py` | F1 0.813, mAP50 0.866 (lớp yếu nhất: truck, F1 ~0.66) |
+| NFR-11 | Khả dụng | Mất kết nối WebSocket thì giao diện tự kết nối lại. Độ trễ tăng dần 0,5 s → 1 s → 2 s..., tối đa **10 giây** giữa hai lần thử | Mã `useRunSocket.ts`, ngắt mạng thủ công | Đạt |
+| NFR-12 | An toàn | Mỗi lần đổi pha có đúng **3 giây** vàng + đỏ. Mỗi pha xanh kéo dài **≥ 5 giây** (một bước) với LLM, Max-Pressure, thủ công; riêng đèn cố định: thời gian xanh mỗi pha **4–3599 giây** | Cấu hình TransSimHub `choose_next_phase` (`yellow_time=3`, `delta_time=5`); `RunConfig.validate()` và API kiểm tra thời gian xanh của đèn cố định; ca TC-SAFE ở [test_plan.md](test_plan.md) | Đạt, do lõi mô phỏng bảo đảm |
+
+### 2.5 Cơ chế an toàn và chế độ suy giảm
+
+Phần mềm không điều khiển tủ đèn thật nên không có chế độ FAILSAFE nháy vàng ở cấp phần cứng. An toàn được bảo đảm bằng sáu lớp sau (SRS mục 2.5):
+
+| Lớp | Cơ chế | Yêu cầu |
 |---|---|---|
-| NFR01 | Chạy đầy đủ ở chế độ mock, không cần SUMO, LLM hay GPU | `SIM_MODE=mock`, `MockSession`, `MockDetector`, camera giả lập |
-| NFR02 | Cài đặt dễ: một lệnh Docker hoặc vài lệnh pip/npm | `Dockerfile`, `docker-compose.yml`, `README_DOAN.md` mục 9 |
-| NFR03 | Bí mật không nằm trong mã nguồn | `.env` nằm trong `.gitignore`; API key mã hóa trong DB |
-| NFR04 | Độ phủ test backend ≥ 70% | CI chạy `pytest --cov`; lần đo 06/12/2026 đạt 91% |
-| NFR05 | Giao diện tiếng Việt; dùng được trên màn hình ≥ 1280px và trên điện thoại | Tailwind responsive; e2e ở 1500px và 390px |
-| NFR06 | Không phá vỡ lõi nghiên cứu: CLI `run_*.py` vẫn chạy như cũ | Không sửa `la_light/env`, `la_light/llm`, `run_*.py`; test `test_cli_still_runs` |
-| NFR07 | Lỗi một thành phần (camera, LLM) không làm dừng mô phỏng | Camera lỗi thì báo `offline`; LLM lỗi thì dùng Max-Pressure |
-| NFR08 | Contract API là nguồn sự thật, không lệch với code | `contracts/openapi.json` sinh từ code; CI kiểm tra; kiểu TypeScript sinh từ contract |
+| 1. Pha hợp lệ | Bộ điều khiển chỉ chọn **chỉ số pha** trong khoảng `0..phase_num-1`, không bật từng đèn riêng lẻ. Mỗi pha là tổ hợp không xung đột lấy từ mạng SUMO, nên hai hướng xung đột không thể cùng xanh | FR-16 |
+| 2. Kiểm tra đầu ra | Pha do LLM trả về nằm ngoài khoảng hợp lệ thì hệ thống nhắc lại 1 lần, vẫn sai thì dùng Max-Pressure. Pha ép không tồn tại thì trả lỗi `INVALID_PHASE` | FR-10, FR-16 |
+| 3. Chuyển pha | Mỗi lần đổi pha, hệ thống luôn chèn 3 giây vàng + đỏ. Mỗi pha xanh kéo dài ít nhất một bước (5 giây) | NFR-12 |
+| 4. Suy giảm khi mất camera | Camera không có khung hình mới quá 3 giây thì chuyển `offline` và phát cảnh báo `CAMERA_OFFLINE`. Ở chế độ `fused`, hệ thống chuyển sang cảm biến SUMO cho mọi hướng. Mô phỏng không dừng. Ở chế độ `camera` (không có cảm biến), bộ điều khiển LLM và Max-Pressure chuyển sang luân phiên pha, mỗi pha xanh 20 giây (nguồn `fixtime`), cho tới khi camera có hình lại | FR-06, FR-13, NFR-07 |
+| 5. Suy giảm khi mất LLM | Hết thời gian chờ (10 giây) hoặc lỗi API thì dùng Max-Pressure ngay trong bước đó và phát cảnh báo `LLM_FALLBACK` | FR-10, NFR-07 |
+| 6. Con người can thiệp | Operator ép pha trong N bước. Supervisor/Operator tạm dừng hoặc dừng lần chạy | FR-09, UC07 |
 
 ---
 
 ## 3. Kiến trúc
 
-Tài liệu gốc: `project_docs/architecture.md`; sơ đồ PlantUML trong `project_docs/diagrams/` (`component.puml`, `class.puml`, `erd.puml`, `seq_start_run.puml`, `seq_live_monitor.puml`, `seq_override.puml`, `use_case.puml`).
+Tài liệu gốc: `project_docs/architecture.md`; sơ đồ PlantUML trong `project_docs/diagrams/`: use case (`use_case.puml`), thành phần (`component.puml`), lớp (`class.puml`), ERD (`erd.puml`), tuần tự (`seq_start_run.puml`, `seq_live_monitor.puml`, `seq_override.puml`), activity (`activity_decision_step.puml`, `activity_start_run.puml`), trạng thái (`state_run.puml`, `state_signal_camera.puml`).
 
 ### 3.1 Các tầng và thành phần
 
 | Tầng | Thư mục | Vai trò |
 |---|---|---|
-| 1. Giao diện web | `frontend/` | React 18, Vite 5, TypeScript, Tailwind, React Router, TanStack Query, Recharts, Leaflet. 10 trang (mục 5.3) |
+| 1. Giao diện web | `frontend/` | React 18, Vite 5, TypeScript, Tailwind, React Router, TanStack Query, Recharts, Leaflet. 11 trang (mục 5.3) |
 | 2. Backend | `backend/app/` | FastAPI chạy trong một tiến trình: `api/` (8 router), `services/` (`RunManager`, `CameraService`, `report_service`), `models.py` (SQLAlchemy 2), SQLite chế độ WAL |
 | 3a. Lớp điều khiển | `la_light/service/` | `SimulationSession`, `MockSession`; bộ điều khiển `llm`, `maxpressure`, `fixtime`, `manual`; `CameraAwareToolsAdapter` (thêm tool `get_camera_observation`) |
 | 3b. Camera | `vision/` | `CameraPipeline`: nguồn hình, bộ nhận diện (`MockDetector` hoặc `CustomDetector` YOLO), chống rung, đếm theo ROI, đếm qua vạch |
@@ -166,7 +195,7 @@ Tài liệu gốc: `project_docs/architecture.md`; sơ đồ PlantUML trong `pro
 ```mermaid
 flowchart TB
     subgraph Browser["Trình duyệt (React SPA)"]
-        Pages["10 trang: Giám sát, Bản đồ, Lần chạy, Chi tiết, So sánh,<br/>Camera, Kịch bản, Cấu hình LLM, Người dùng, Đăng nhập"]
+        Pages["11 trang: Tổng quan, Giám sát, Bản đồ, Lần chạy, Chi tiết, So sánh,<br/>Camera, Kịch bản, Cấu hình LLM, Người dùng, Đăng nhập"]
         Client["api/client.ts + schema.d.ts (sinh từ OpenAPI)<br/>useRunSocket (WebSocket)"]
     end
     subgraph Backend["backend/app (FastAPI, 1 tiến trình)"]
@@ -238,20 +267,21 @@ flowchart LR
     R --> L["LineCounter (tùy chọn):<br/>xe cắt vạch trong ROI"] --> O
     O -- "latest_observation()" --> P["camera_provider.py<br/>CameraAwareToolsAdapter"]
     P -- "observation_source = camera:<br/>occupancy và MP tính từ camera" --> C
-    P -- "observation_source = fused:<br/>snapshot.camera bổ sung cho cảm biến" --> C
+    P -- "observation_source = fused:<br/>ưu tiên camera, hướng thiếu số liệu dùng cảm biến" --> C
     C{"Bộ điều khiển"} -- llm --> LLM["Agent ReAct gọi LLM API<br/>→ {decision, explanation}"]
     C -- maxpressure --> MP["Max-Pressure"]
     LLM -- "sai định dạng 2 lần / lỗi API" --> MP
     LLM --> Ph["Pha đèn"]
     MP --> Ph
-    Ph -- "env.step(phase)" --> SUMO["Đèn trong SUMO<br/>(hoặc MockSession)"]
+    Ph --> K{"0 ≤ pha < số pha?"}
+    K -- "có: env.step(phase)" --> SUMO["Đèn trong SUMO<br/>đổi pha: 3 s vàng + đỏ, xanh ≥ 5 s"]
 ```
 
 Ba nguồn quan sát (`observation_source`):
 
 - `detector`: độ chiếm dụng lấy từ cảm biến vòng từ E2 của SUMO; không dùng camera.
 - `camera`: độ chiếm dụng và lời khuyên Max-Pressure tính từ camera (`camera_occupancy()` trong `la_light/service/messages.py`); prompt của LLM có thêm đoạn "Camera mode".
-- `fused`: độ chiếm dụng lấy từ cảm biến; camera được đưa vào `snapshot.camera` (chỉ `vehicle_count` và `occupancy_est` cho từng hướng), LLM được dặn dùng camera khi cảm biến trả `null`. Tool `get_camera_observation` trả toàn bộ observation (cả `classes`, `line_count`, `flow_per_min` nếu có).
+- `fused` (ưu tiên camera, `fuse_occupancy()` trong `la_light/service/messages.py`): hướng nào camera có số liệu thì dùng camera, hướng còn lại dùng cảm biến; `occupancy_source` cho biết nguồn của từng hướng. Snapshot gửi LLM và `expert_advice` tính trên độ chiếm dụng kết hợp này. Bộ điều khiển Max-Pressure và phương án dự phòng của LLM vẫn tính từ cảm biến. Camera offline thì mọi hướng dùng cảm biến. Tool `get_camera_observation` trả toàn bộ observation (cả `classes`, `line_count`, `flow_per_min` nếu có).
 
 Lưu ý: camera xử lý theo thời gian thực, độc lập với đồng hồ mô phỏng. Ở mỗi bước quyết định, session chỉ lấy observation **mới nhất** của camera. Nếu camera là video ngoài đời thì xe trong video không phải xe trong SUMO (xem mục 9.2).
 
@@ -343,7 +373,7 @@ Nguồn: `backend/app/models.py` (SQLAlchemy 2). Có 8 bảng; ID dạng chuỗi
 
 | Bảng | Trường chính | Ghi chú |
 |---|---|---|
-| `users` | `id`, `username` (duy nhất), `password_hash` (bcrypt), `role` (`admin`/`operator`/`viewer`), `is_active`, `created_at` | Xóa người dùng chỉ khóa tài khoản (`is_active=false`), giữ lịch sử |
+| `users` | `id`, `username` (duy nhất), `password_hash` (bcrypt), `role` (`admin`/`operator`/`supervisor`/`viewer`), `is_active`, `created_at` | Xóa người dùng chỉ khóa tài khoản (`is_active=false`), giữ lịch sử |
 | `llm_profiles` | `name`, `model`, `base_url`, `api_key_encrypted` (Fernet), `api_key_hint` (4 ký tự cuối), `temperature`, `max_iterations`, `max_tool_rounds`, `extra_body`, `created_by` | API key không bao giờ được trả qua API |
 | `cameras` | `name`, `source_type`, `uri`, `scenario`, `detector`, `detector_options` (JSON), `target_fps`, `confidence`, `anchor` | `detector_options` chứa cả `count_lines`, `stabilize`, `imgsz`, `device`... |
 | `camera_rois` | `camera_id` (xóa dây chuyền), `movement_id`, `polygon` (JSON, tọa độ 0..1) | Một hướng có thể có nhiều ROI |
@@ -430,7 +460,7 @@ Khi khởi động, các lần chạy đang dở từ phiên trước được �
 
 OpenAPI được **sinh từ code**: `backend/app/schemas.py` → `python -m backend.scripts.export_openapi` → `contracts/openapi.json` → `npm run gen:api` → `frontend/src/api/schema.d.ts`. CI kiểm tra ba file không lệch nhau.
 
-Đếm từ `contracts/openapi.json` (đã sinh lại ngày 17/12/2026) và các decorator `@router.*` trong `backend/app/api/*.py`: **31 đường dẫn, 43 thao tác REST**, cộng 1 endpoint WebSocket. Hai cách đếm khớp nhau. Thao tác thứ 43 là `POST /cameras/videos` (tải video lên), thêm ngày 17/12. Cột "Quyền" lấy từ tham số `Depends(...)` của từng hàm (`admin_only`, `operator_or_admin`, `any_user` trong `backend/app/deps.py`).
+Đếm từ `contracts/openapi.json` (đã sinh lại ngày 17/12/2026) và các decorator `@router.*` trong `backend/app/api/*.py`: **31 đường dẫn, 43 thao tác REST**, cộng 1 endpoint WebSocket. Hai cách đếm khớp nhau. Thao tác thứ 43 là `POST /cameras/videos` (tải video lên), thêm ngày 17/12. Cột "Quyền" lấy từ tham số `Depends(...)` của từng hàm (`admin_only`, `operator_or_admin`, `control_or_admin`, `any_user` trong `backend/app/deps.py`; `control_or_admin` = supervisor, operator, admin).
 
 | # | Method | Path (tiền tố `/api`) | Quyền | Mô tả |
 |---|---|---|---|---|
@@ -441,7 +471,7 @@ OpenAPI được **sinh từ code**: `backend/app/schemas.py` → `python -m bac
 | 5 | POST | `/users` | admin | Tạo người dùng (mật khẩu ≥ 6 ký tự) |
 | 6 | PATCH | `/users/{id}` | admin | Đổi mật khẩu, vai trò, khóa/mở; không tự hạ quyền mình (`CANNOT_DEMOTE_SELF`) |
 | 7 | DELETE | `/users/{id}` | admin | Khóa tài khoản; không tự khóa mình (`CANNOT_DISABLE_SELF`) |
-| 8 | GET | `/llm-profiles` | operator, admin | Không trả `api_key`, chỉ `api_key_hint` |
+| 8 | GET | `/llm-profiles` | supervisor, operator, admin | Không trả `api_key`, chỉ `api_key_hint` |
 | 9 | POST | `/llm-profiles` | admin | Tạo cấu hình LLM |
 | 10 | PATCH | `/llm-profiles/{id}` | admin | Sửa cấu hình |
 | 11 | DELETE | `/llm-profiles/{id}` | admin | Xóa cấu hình |
@@ -449,10 +479,10 @@ OpenAPI được **sinh từ code**: `backend/app/schemas.py` → `python -m bac
 | 13 | GET | `/cameras` | mọi người dùng | Danh sách, kèm `rois`, `preview_running`; người không phải admin thấy `uri` đã che tài khoản (`rtsp://***@host:554/path`) |
 | 14 | POST | `/cameras` | admin | Tạo camera; camera `mock` không gửi ROI thì có ROI mặc định; link `rtsp` phải bắt đầu bằng `rtsp://`, `rtsps://`, `http://` hoặc `https://` (400 `CAMERA_URI_INVALID`) |
 | 15 | GET | `/cameras/{id}` | mọi người dùng | Chi tiết camera (che tài khoản trong `uri` như trên) |
-| 16 | PATCH | `/cameras/{id}` | admin | Sửa; `rois` thay toàn bộ |
+| 16 | PATCH | `/cameras/{id}` | admin | Sửa; `rois` thay toàn bộ (409 `CAMERA_IN_USE` nếu lần chạy đang dùng) |
 | 17 | DELETE | `/cameras/{id}` | admin | Xóa (409 `CAMERA_IN_USE` nếu lần chạy đang dùng) |
 | 18 | POST | `/cameras/{id}/preview/start` | operator, admin | Bật xem trước |
-| 19 | POST | `/cameras/{id}/preview/stop` | operator, admin | Tắt xem trước |
+| 19 | POST | `/cameras/{id}/preview/stop` | operator, admin | Tắt xem trước (409 `CAMERA_IN_USE` nếu lần chạy đang dùng) |
 | 20 | GET | `/cameras/{id}/observation` | mọi người dùng | `CameraObservation` |
 | 21 | GET | `/cameras/{id}/snapshot.jpg?annotated=` | mọi người dùng | Ảnh JPEG; 409 `NO_FRAME` nếu camera chưa chạy |
 | 22 | GET | `/cameras/{id}/stream?annotated=` | mọi người dùng | Luồng MJPEG |
@@ -472,14 +502,14 @@ OpenAPI được **sinh từ code**: `backend/app/schemas.py` → `python -m bac
 | 35 | GET | `/runs/{id}/steps?from_step=&limit=&include_state=` | mọi người dùng | Các bước đã lưu |
 | 36 | GET | `/runs/{id}/overrides` | mọi người dùng | Nhật ký can thiệp |
 | 37 | GET | `/runs/{id}/export?format=csv\|json` | mọi người dùng | Xuất file |
-| 38 | POST | `/runs/{id}/pause` | operator, admin | 409 `RUN_NOT_ACTIVE` nếu không hoạt động |
-| 39 | POST | `/runs/{id}/resume` | operator, admin | Tiếp tục |
-| 40 | POST | `/runs/{id}/stop` | operator, admin | Dừng |
+| 38 | POST | `/runs/{id}/pause` | supervisor, operator, admin | 409 `RUN_NOT_ACTIVE` nếu không hoạt động |
+| 39 | POST | `/runs/{id}/resume` | supervisor, operator, admin | Tiếp tục |
+| 40 | POST | `/runs/{id}/stop` | supervisor, operator, admin | Dừng |
 | 41 | POST | `/runs/{id}/override` | operator, admin | `{phase_id, hold_steps}` (1–100); ghi `override_logs` |
-| 42 | DELETE | `/runs/{id}/override` | operator, admin | Hủy ép pha |
+| 42 | DELETE | `/runs/{id}/override` | supervisor, operator, admin | Hủy ép pha |
 | WS | — | `/ws/runs/{run_id}?token=` | mọi người dùng có token hợp lệ | Đóng `4401` nếu token sai, `4404` nếu không có lần chạy |
 
-Phân bố theo quyền: 2 công khai, 16 cho mọi người dùng đã đăng nhập, 10 cho operator và admin, 15 chỉ admin.
+Phân bố theo quyền: 2 công khai, 16 cho mọi người dùng đã đăng nhập, 5 cho supervisor/operator/admin, 5 cho operator và admin, 15 chỉ admin.
 
 **Tải video lên (`POST /api/cameras/videos`, thêm ngày 17/12/2026).** Cho phép admin ngồi ở máy client tạo camera `video_file` mà không cần truy cập ổ đĩa máy chủ:
 
@@ -585,6 +615,92 @@ Thủ tục quyết định của `LLMController.decide()` sao chép đúng `run
 4. Vẫn sai, hoặc API lỗi (mất mạng, hết hạn mức) thì dùng **Max-Pressure**: `get_traditional_fallback_phase()` của lõi, hoặc MP tính từ camera nếu nguồn là `camera`. `source = traditional_fallback`; session phát cảnh báo `LLM_FALLBACK`.
 5. Ghi nhớ snapshot và pha vào `EpisodeMemory`; trả về `mp_phase_id` để giao diện hiển thị LLM có trùng MP hay không.
 
+### 4.6 Ràng buộc an toàn khi chuyển pha
+
+Phần mềm **không bật từng đèn**; mọi bộ điều khiển chỉ trả về một **chỉ số pha**. Các pha được định nghĩa sẵn trong mạng SUMO, mỗi pha là một tổ hợp hướng không xung đột. Việc bật đèn và chuyển tiếp do TransSimHub (`choose_next_phase`) làm:
+
+| Ràng buộc | Nơi bảo đảm | Giá trị |
+|---|---|---|
+| Pha hợp lệ | `LLMController.decide()` kiểm tra `0 ≤ phase_id < phase_num`, sai thì nhắc lại rồi dùng MP; `RunManager.override()` trả `INVALID_PHASE` | Không có quyết định ngoài khoảng tới SUMO |
+| Không hai hướng xung đột cùng xanh | Pha lấy từ `*.net.xml`; phần mềm chỉ chọn pha | Bảo đảm bởi thiết kế (chưa có test đọc trạng thái đèn, xem test_plan TC-SAFE-05) |
+| Chuyển tiếp vàng + đỏ | `choose_next_phase.set_next_phases()`: đổi pha thì đặt pha vàng trước | `yellow_time = 3` giây |
+| Xanh tối thiểu | Quyết định kế tiếp chỉ đến sau `delta_time` | 5 giây (đèn cố định: `fixtime_green_seconds`, 4–3599 s) |
+| Ép pha | Chuyển sang pha ép cũng đi qua pha vàng như mọi lần đổi pha | Giữ 1–100 bước |
+
+Chế độ suy giảm khi mất camera hoặc mất LLM: xem mục 2.5 và sơ đồ `state_signal_camera.puml`.
+
+### 4.7 Sơ đồ activity và sơ đồ trạng thái
+
+| Sơ đồ | File | Nội dung |
+|---|---|---|
+| Activity: một bước quyết định | `diagrams/activity_decision_step.puml` | Hai làn song song. Luồng camera: đọc khung → YOLO → chống rung → gán ROI → đếm vạch. Luồng mô phỏng: tạm dừng/dừng → lấy observation → cảnh báo → ép pha hoặc bộ điều khiển (LLM có nhánh nhắc lại và dự phòng MP) → pha vàng → SUMO |
+| Activity: UC06 tạo lần chạy | `diagrams/activity_start_run.puml` | Chuỗi kiểm tra và mã lỗi trước khi tạo lần chạy |
+| Trạng thái: lần chạy | `diagrams/state_run.puml` | 7 trạng thái `Run.status`, trạng thái con Tự động / Ép pha |
+| Trạng thái: đèn và camera | `diagrams/state_signal_camera.puml` | Xanh pha k → vàng 3 s → xanh pha j; camera `ok` / `degraded` / `offline` |
+
+Sơ đồ trạng thái của lần chạy (bản Mermaid, cùng nội dung với `state_run.puml`):
+
+```mermaid
+stateDiagram-v2
+    [*] --> queued : POST /api/runs
+    queued --> running : luồng run-id khởi động SUMO
+    queued --> failed : lỗi khởi tạo
+    running --> paused : pause (Supervisor/Operator/Admin)
+    paused --> running : resume
+    running --> stopping : stop
+    paused --> stopping : stop
+    stopping --> stopped : xong bước hiện tại
+    running --> finished : hết xe / hết thời gian
+    running --> failed : SUMO lỗi
+    state running {
+        [*] --> TuDong
+        TuDong --> EpPha : override (Operator)
+        EpPha --> TuDong : hết N bước / hủy ép pha
+    }
+    finished --> [*]
+    stopped --> [*]
+    failed --> [*]
+```
+
+Sơ đồ trạng thái của camera:
+
+```mermaid
+stateDiagram-v2
+    [*] --> ok : khung hình đầu tiên
+    ok --> degraded : FPS < 50% target_fps
+    degraded --> ok : FPS hồi phục
+    ok --> offline : không có khung mới > 3 s
+    degraded --> offline : không có khung mới > 3 s
+    offline --> ok : có khung mới (RTSP thử lại mỗi 5 s)
+```
+
+### 4.8 Thiết kế giao diện
+
+Mỗi vai trò có một không gian làm việc riêng (`frontend/src/roles.ts`): tiêu đề, trang chủ và menu khác nhau, cùng một bảng màu. Giao diện chỉ ẩn những gì vai trò không dùng được; quyền thật do backend kiểm tra.
+
+| Vai trò | Trang chủ | Menu |
+|---|---|---|
+| Admin | `/overview` (Tổng quan hệ thống) | Hệ thống: Tổng quan, Người dùng, Cấu hình LLM · Hạ tầng: Camera & ROI, Địa điểm, Kịch bản · Giám sát: Giám sát, Lần chạy, So sánh |
+| Operator | `/monitor` (Trung tâm điều khiển) | Điều khiển: Giám sát & điều khiển, Lần chạy, Bản đồ · Chuẩn bị: Kịch bản sự kiện, Camera (xem trước) · Tham khảo: So sánh, Cấu hình LLM |
+| Supervisor | `/monitor` (Bàn giám sát) | Giám sát: Giám sát, Bản đồ, Camera · Đánh giá: Lần chạy, So sánh · Tham khảo: Cấu hình LLM |
+| Viewer | `/monitor` (Màn hình theo dõi) | Theo dõi: Giám sát, Bản đồ · Báo cáo: Lịch sử lần chạy, So sánh & xuất báo cáo |
+
+Luồng màn hình chính:
+
+```mermaid
+flowchart LR
+    Login[Đăng nhập] --> Home{Vai trò}
+    Home -- admin --> Ov[Tổng quan] --> Users[Người dùng] & LLM[Cấu hình LLM] & Cams[Camera & ROI]
+    Home -- operator/supervisor/viewer --> Mon[Giám sát trực tiếp]
+    Map[Bản đồ] -- "Tạo lần chạy tại đây" --> Runs[Lần chạy: form tạo]
+    Runs -- "Bắt đầu chạy" --> Mon
+    Mon -- "kết thúc" --> Detail[Chi tiết lần chạy: phát lại, xuất CSV/JSON]
+    Runs --> Detail --> Cmp[So sánh]
+    Cams -- "Vẽ vùng ROI" --> Roi[Trình vẽ ROI và vạch đếm]
+```
+
+Trang **Giám sát trực tiếp** là màn hình chính, gồm: sơ đồ nút giao (màu làn theo độ chiếm dụng, đèn, 🚑, ⚠️), thanh độ chiếm dụng kèm số xe camera, hình camera có khung nhận diện, dòng quyết định (giải thích, tool LLM đã gọi, trùng MP hay không), danh sách cảnh báo, biểu đồ áp lực theo pha, và thanh điều khiển (`RunControls`: tạm dừng, tiếp tục, dừng, ép pha) hiện theo quyền. Ma trận quyền theo trang ở mục 5.3.
+
 ---
 
 ## 5. Phân quyền và bảo mật
@@ -596,7 +712,7 @@ Thủ tục quyết định của `LLMController.decide()` sao chép đúng `run
 - **Vai trò được đọc lại từ DB ở mỗi request.** `user_from_token()` (`backend/app/deps.py`) chỉ lấy `sub` trong token, rồi `db.get(User, sub)`; nếu không có hoặc `is_active = false` thì trả 401. `require_roles()` so sánh `user.role` **của bản ghi DB**, không dùng trường `role` trong token. Hệ quả:
   - Admin hạ vai trò hoặc khóa một tài khoản thì quyền mất ngay ở request tiếp theo, không phải chờ token hết hạn.
   - Sửa trường `role` trong token (dù có ký lại) cũng không nâng được quyền nếu không có `JWT_SECRET`.
-- **Ba mức kiểm tra** (`deps.py`): `any_user = current_user` (mọi người dùng đang hoạt động), `operator_or_admin = require_roles("admin", "operator")`, `admin_only = require_roles("admin")`. Thiếu hoặc sai token trả 401 `UNAUTHORIZED`; đúng token nhưng sai vai trò trả 403 `FORBIDDEN`.
+- **Bốn mức kiểm tra** (`deps.py`): `any_user = current_user` (mọi người dùng đang hoạt động), `control_or_admin = require_roles("admin", "supervisor", "operator")`, `operator_or_admin = require_roles("admin", "operator")`, `admin_only = require_roles("admin")`. Thiếu hoặc sai token trả 401 `UNAUTHORIZED`; đúng token nhưng sai vai trò trả 403 `FORBIDDEN`.
 - **Nguồn token:** header `Authorization: Bearer`, hoặc `?token=` cho `<img>`/MJPEG/tải file. WebSocket dùng cùng hàm `user_from_token()` và đóng với mã 4401 khi token sai.
 - **Frontend** lưu token trong `localStorage` (`frontend/src/api/client.ts`). Khi API trả 401, `AuthContext` tự đăng xuất.
 
@@ -604,44 +720,45 @@ Thủ tục quyết định của `LLMController.decide()` sao chép đúng `run
 
 Tổng hợp từ bảng mục 4.2 (✓ = được phép; ✗ = 403; mọi thao tác trừ `/health` và `/auth/login` trả 401 nếu không có token hợp lệ).
 
-| Nhóm chức năng | Viewer | Operator | Admin |
-|---|:-:|:-:|:-:|
-| `/health`, `/auth/login` (công khai) | ✓ | ✓ | ✓ |
-| `/auth/me`; WebSocket giám sát | ✓ | ✓ | ✓ |
-| Xem lần chạy, bước, nhật ký can thiệp, so sánh, xuất CSV/JSON | ✓ | ✓ | ✓ |
-| Xem camera, observation, ảnh chụp, MJPEG | ✓ | ✓ | ✓ |
-| Xem địa điểm, kịch bản, file sự kiện | ✓ | ✓ | ✓ |
-| Xem danh sách cấu hình LLM (không có key) | ✗ | ✓ | ✓ |
-| Bật/tắt xem trước camera | ✗ | ✓ | ✓ |
-| Tạo file sự kiện | ✗ | ✓ | ✓ |
-| Tạo lần chạy, tạm dừng, tiếp tục, dừng, ép pha, hủy ép pha | ✗ | ✓ | ✓ |
-| Tạo/sửa/xóa camera và ROI | ✗ | ✗ | ✓ |
-| Tạo/sửa/xóa địa điểm | ✗ | ✗ | ✓ |
-| Tạo/sửa/xóa/kiểm tra cấu hình LLM | ✗ | ✗ | ✓ |
-| Quản lý người dùng | ✗ | ✗ | ✓ |
-| Tải video lên máy chủ (`POST /cameras/videos`) | ✗ | ✗ | ✓ |
-| Thấy đầy đủ tài khoản trong link camera (`uri`) | ✗ (thấy `***@`) | ✗ (thấy `***@`) | ✓ |
+| Nhóm chức năng | Viewer | Supervisor | Operator | Admin |
+|---|:-:|:-:|:-:|:-:|
+| `/health`, `/auth/login` (công khai) | ✓ | ✓ | ✓ | ✓ |
+| `/auth/me`; WebSocket giám sát | ✓ | ✓ | ✓ | ✓ |
+| Xem lần chạy, bước, nhật ký can thiệp, so sánh, xuất CSV/JSON | ✓ | ✓ | ✓ | ✓ |
+| Xem camera, observation, ảnh chụp, MJPEG | ✓ | ✓ | ✓ | ✓ |
+| Xem địa điểm, kịch bản, file sự kiện | ✓ | ✓ | ✓ | ✓ |
+| Xem danh sách cấu hình LLM (không có key) | ✗ | ✓ | ✓ | ✓ |
+| Tạm dừng, tiếp tục, dừng lần chạy; hủy ép pha | ✗ | ✓ | ✓ | ✓ |
+| Tạo lần chạy, ép pha | ✗ | ✗ | ✓ | ✓ |
+| Bật/tắt xem trước camera | ✗ | ✗ | ✓ | ✓ |
+| Tạo file sự kiện | ✗ | ✗ | ✓ | ✓ |
+| Tạo/sửa/xóa camera và ROI; tải video lên | ✗ | ✗ | ✗ | ✓ |
+| Tạo/sửa/xóa địa điểm | ✗ | ✗ | ✗ | ✓ |
+| Tạo/sửa/xóa/kiểm tra cấu hình LLM | ✗ | ✗ | ✗ | ✓ |
+| Quản lý người dùng | ✗ | ✗ | ✗ | ✓ |
+| Thấy đầy đủ tài khoản trong link camera (`uri`) | ✗ (thấy `***@`) | ✗ | ✗ | ✓ |
 
-Ma trận này được kiểm chứng tự động bằng `backend/tests/test_permissions.py` (mục 7.6).
+Ma trận này được kiểm chứng tự động bằng `backend/tests/test_permissions.py` (mục 7.6) và `backend/tests/test_supervisor_role.py` (cột Supervisor).
 
 ### 5.3 Ma trận quyền theo trang giao diện
 
-Nguồn: `frontend/src/App.tsx` (`RequireAuth roles`), `frontend/src/components/Layout.tsx` (menu lọc theo `can(...)`) và các lệnh `can(...)` trong `frontend/src/pages/*.tsx`. Giao diện chỉ **ẩn** nút để dễ dùng; quyền thật do backend kiểm tra.
+Nguồn: `frontend/src/roles.ts` (`ROUTE_ROLES`, `WORKSPACES`), `frontend/src/App.tsx` (`RequireAuth roles`), `frontend/src/components/Layout.tsx` (menu lọc theo `can(...)`) và các lệnh `can(...)` trong `frontend/src/pages/*.tsx`. Giao diện chỉ **ẩn** nút để dễ dùng; quyền thật do backend kiểm tra.
 
-| Trang (đường dẫn) | Viewer | Operator | Admin |
-|---|---|---|---|
-| Đăng nhập (`/login`) | công khai | công khai | công khai |
-| Giám sát trực tiếp (`/`) | Xem | Xem + tạm dừng / dừng / ép pha (`RunControls`) | Như Operator |
-| Bản đồ (`/map`) | Xem địa điểm, camera đang chạy | Chọn địa điểm thì camera tự bật xem trước; nút "Tạo lần chạy tại đây" | Thêm "Thêm địa điểm tại đây" khi bấm bản đồ, sửa/xóa địa điểm |
-| Lần chạy (`/runs`) | Xem danh sách | Thêm form tạo lần chạy | Như Operator |
-| Chi tiết lần chạy (`/runs/:id`) | Xem, phát lại, tải CSV/JSON | Như Viewer | Như Viewer |
-| So sánh (`/compare`) | Xem | Xem | Xem |
-| Camera (`/cameras`) | Xem tab "Hình ảnh & đếm xe" (chỉ có ảnh khi camera đang chạy) | Thêm nút bật/tắt xem trước | Thêm camera (kể cả tải video từ máy đang dùng lên máy chủ, hoặc nhập link camera mạng), sửa, xóa, tab "Vẽ vùng ROI" |
-| Kịch bản (`/scenarios`) | Xem pha và file sự kiện | Thêm nút "Sự kiện mới" | Như Operator |
-| Cấu hình LLM (`/settings`) | **Không vào được** (route yêu cầu `admin`/`operator`; menu ẩn) | Chỉ xem | Thêm, sửa, xóa, Kiểm tra |
-| Người dùng (`/users`) | Không vào được | Không vào được | Toàn quyền |
+| Trang (đường dẫn) | Viewer | Supervisor | Operator | Admin |
+|---|---|---|---|---|
+| Đăng nhập (`/login`) | công khai | công khai | công khai | công khai |
+| Tổng quan (`/overview`) | Không vào được | Không vào được | Không vào được | Trang chủ: số người dùng theo vai trò, lối tắt quản trị |
+| Giám sát trực tiếp (`/monitor`) | Xem (có thông báo "chế độ chỉ xem") | Xem + tạm dừng / tiếp tục / dừng / hủy ép pha | Thêm ép pha | Như Operator |
+| Bản đồ (`/map`) | Xem địa điểm, camera đang chạy | Như Viewer | Thêm "Tạo lần chạy tại đây", camera tự bật xem trước | Thêm, sửa, xóa địa điểm |
+| Lần chạy (`/runs`) | Xem danh sách | Xem danh sách | Thêm form tạo lần chạy | Như Operator |
+| Chi tiết lần chạy (`/runs/:id`) | Xem, phát lại, tải CSV/JSON | Như Viewer | Như Viewer | Như Viewer |
+| So sánh (`/compare`) | Xem | Xem | Xem | Xem |
+| Camera (`/cameras`) | Không vào được | Xem hình ảnh và số đếm | Thêm nút bật/tắt xem trước | Thêm, sửa, xóa camera, tải video, tab "Vẽ vùng ROI" |
+| Kịch bản (`/scenarios`) | Không vào được | Không vào được | Xem pha, file sự kiện, nút "Sự kiện mới" | Như Operator |
+| Cấu hình LLM (`/settings`) | Không vào được | Chỉ xem | Chỉ xem | Thêm, sửa, xóa, Kiểm tra |
+| Người dùng (`/users`) | Không vào được | Không vào được | Không vào được | Toàn quyền |
 
-Như vậy giao diện có **10 trang** (10 file trong `frontend/src/pages/`) và 10 route, cộng một route `*` báo "Không tìm thấy trang".
+Như vậy giao diện có **11 trang** (11 file trong `frontend/src/pages/`) và 11 route, cộng một route `*` báo "Không tìm thấy trang".
 
 ### 5.4 Mã hóa API key (Fernet)
 
@@ -659,7 +776,7 @@ Như vậy giao diện có **10 trang** (10 file trong `frontend/src/pages/`) v�
 - **Che tài khoản trong link camera** (sửa ngày 17/12/2026): `redact_credentials()` và `_out(camera, ctx, user)` trong `backend/app/api/cameras.py` thay phần `user:pass` của `uri` bằng `***` khi người gọi không phải admin (ví dụ `rtsp://***@host:554/path`). Admin vẫn thấy link đầy đủ để sửa. Test: `test_camera_login_in_the_link_is_only_shown_to_admins`.
 - **Tải video lên an toàn:** chỉ admin; danh sách đuôi cho phép; tên file có tiền tố uuid và không thoát được khỏi `VIDEOS_DIR/uploads`; giới hạn dung lượng; file không giải mã được bị xóa (mục 4.2).
 - API không bao giờ trả `password_hash` (có test kiểm tra).
-- Lỗi một camera hoặc LLM không làm dừng mô phỏng (NFR07).
+- Lỗi một camera hoặc LLM không làm dừng mô phỏng (NFR-07).
 
 ### 5.6 Lưu ý bảo mật khi triển khai
 
@@ -843,12 +960,12 @@ Bảng đầy đủ ở `project_docs/test_plan.md` mục 3. Một số ca tiêu
 
 | Yêu cầu | Ca kiểm thử | Kỳ vọng |
 |---|---|---|
-| FR01 | `test_auth_users.py::test_login_wrong_password`, `test_requires_token`, `test_roles`, `test_admin_cannot_lock_self` | Sai mật khẩu → 401; Viewer gọi API quản trị → 403; tài khoản khóa → 403 khi đăng nhập |
-| FR02 | `test_resources.py::test_llm_profile_crud_hides_key`, `test_api_key_encrypted_at_rest` | Không trả `api_key`; DB không chứa key dạng rõ |
-| FR07 | `test_ws.py` (3 ca) | Message khớp schema; client vào muộn nhận snapshot; token sai → 4401 |
-| FR09 | `test_runs.py::test_pause_resume_override_stop`, `test_override_applies_to_decisions` | Đúng N bước `manual_override`; nhật ký có 2 dòng |
-| FR10 | `test_session.py::test_llm_api_error_falls_back_to_mp` | Mọi bước `traditional_fallback` = pha MP; có `LLM_FALLBACK` |
-| NFR06 | `test_session_sumo.py::test_cli_still_runs` | `run_fixtime.py` vẫn chạy |
+| FR-01 | `test_auth_users.py::test_login_wrong_password`, `test_requires_token`, `test_roles`, `test_admin_cannot_lock_self` | Sai mật khẩu → 401; Viewer gọi API quản trị → 403; tài khoản khóa → 403 khi đăng nhập |
+| FR-02 | `test_resources.py::test_llm_profile_crud_hides_key`, `test_api_key_encrypted_at_rest` | Không trả `api_key`; DB không chứa key dạng rõ |
+| FR-07 | `test_ws.py` (3 ca) | Message khớp schema; client vào muộn nhận snapshot; token sai → 4401 |
+| FR-09 | `test_runs.py::test_pause_resume_override_stop`, `test_override_applies_to_decisions` | Đúng N bước `manual_override`; nhật ký có 2 dòng |
+| FR-10 | `test_session.py::test_llm_api_error_falls_back_to_mp` | Mọi bước `traditional_fallback` = pha MP; có `LLM_FALLBACK` |
+| NFR-06 | `test_session_sumo.py::test_cli_still_runs` | `run_fixtime.py` vẫn chạy |
 
 ### 7.4 Kết quả chính thức gần nhất trong `project_docs/test_plan.md` (06/12/2026)
 
@@ -945,7 +1062,7 @@ Dự án tổ chức theo mô hình "đa agent": mỗi vai trò có thể là m�
 | T11–T13, T23, T24 | A3 | FastAPI + DB; JWT 3 vai trò; `RunManager`, `/runs`, WebSocket; `SIM_MODE=real`; cấu hình LLM và API kịch bản | Xong |
 | T14, T15, T25, T26 | A4 | Khung frontend; trang Giám sát; Lần chạy, Chi tiết, LLM, Người dùng, Kịch bản; ép pha và cảnh báo | Xong |
 | T16, T31, T32 | A2 | Camera giả lập + `LaneCounter`; nguồn video/RTSP/SUMO; `occupancy_est` | Xong |
-| T21 | A1 | Viết lại `run_*.py` dùng session | **Không làm**, để giữ nguyên CLI nghiên cứu (NFR06) |
+| T21 | A1 | Viết lại `run_*.py` dùng session | **Không làm**, để giữ nguyên CLI nghiên cứu (NFR-06) |
 | T30 | A2 (nhóm) | Gắn model nhận diện đã train vào `vision/custom_detector.py` | Xong (08/12; model V5 ngày 12/12) |
 | T33 | A1 | Đưa camera vào LLM (`camera`, `fused`, tool mới) | Xong |
 | T34, T35 | A3, A4 | `/cameras`, ROI, xem trước, MJPEG; trang Camera vẽ ROI | Xong |
@@ -992,7 +1109,7 @@ Phần này ghi trung thực để giảng viên đánh giá:
 
 ### 9.1 Kết quả đạt được
 
-- Ứng dụng web hoàn chỉnh: **43 thao tác REST** + 1 WebSocket, **10 trang** giao diện tiếng Việt, responsive, 3 vai trò phân quyền ở cả backend và frontend.
+- Ứng dụng web hoàn chỉnh: **43 thao tác REST** + 1 WebSocket, **11 trang** giao diện tiếng Việt, responsive, 4 vai trò phân quyền ở cả backend và frontend.
 - **Phân quyền đã được kiểm chứng toàn diện** (17/12): `test_permissions.py` phủ cả 43 thao tác và tự thất bại khi có route chưa khai báo quyền. Không có lỗ hổng phân quyền; lỗi lộ tài khoản trong link camera đã được sửa.
 - **Admin thêm được nguồn camera thật từ máy client:** tải file video từ máy mình lên máy chủ (đã thử bằng trình duyệt: clip 20 s 1280×720, nhận diện khoảng 16 xe/khung), hoặc nhập link camera mạng `rtsp://`, `rtsps://`, `http://`, `https://`. Số xe đếm được từ các nguồn này đi vào lần chạy qua `camera_provider.py`; ở `SIM_MODE=real` có cấu hình LLM thì được gửi tới LLM thật để phân tích.
 - Có script `vision/setup_gpu.ps1` tự chọn bản PyTorch CUDA theo driver (cu128/cu130) cho GPU RTX 50xx.
@@ -1017,6 +1134,9 @@ Phần này ghi trung thực để giảng viên đánh giá:
 10. **Tái lập demo camera** phụ thuộc file không nằm trong git (`smartlight.db`, `data/videos/`).
 11. **Chưa commit.** Mọi thay đổi ngày 16–17/12 (phân quyền, tải video, che tài khoản, script GPU, contract sinh lại, sửa ảnh chú thích) mới nằm trong cây làm việc. Cần commit, cho CI chạy, rồi mới coi là đã bàn giao.
 12. **Camera mạng chưa thử với thiết bị thật.** Link RTSP/HTTP/HLS chỉ được kiểm bằng test; độ trễ và khả năng tự kết nối lại với camera IP thật chưa được đo. Video tải lên chưa có chức năng xóa từ giao diện.
+13. **Chưa có test đọc trực tiếp trạng thái đèn.** Hai ràng buộc "không hai hướng xung đột cùng xanh" và "đổi pha có 3 s vàng" được bảo đảm bằng thiết kế (bộ điều khiển chỉ chọn chỉ số pha; TransSimHub chèn pha vàng), chưa có test đọc `getRedYellowGreenState` mỗi bước (test_plan TC-SAFE-05, TC-SAFE-06).
+14. **Chế độ `camera` khi camera offline:** đã xử lý ngày 22/12/2026. Trước đó mọi hướng về 0 nên Max-Pressure luôn chọn cùng một pha; nay bộ điều khiển LLM và Max-Pressure luân phiên pha 20 giây mỗi pha cho tới khi camera có hình lại. Chế độ `fused` chuyển sang cảm biến. Không có chế độ FAILSAFE riêng (nháy vàng) vì phần mềm không điều khiển tủ đèn thật.
+15. **Không tính chu kỳ theo Webster.** Hệ thống chọn pha theo từng bước (LLM / Max-Pressure), không tính độ dài chu kỳ và thời gian xanh tối ưu theo lưu lượng. Đây là một hướng phát triển (mục 9.4).
 
 ### 9.3 Việc đã hoàn thành ngày 17/12/2026 (trước đây ghi là đang làm)
 
@@ -1036,6 +1156,9 @@ Phần này ghi trung thực để giảng viên đánh giá:
 7. Dựng mạng SUMO mô phỏng đúng nút giao trong video để camera và mô phỏng cùng một nút giao.
 8. Áp dụng đúng quy trình nhánh và PR trên GitHub, bật bảo vệ nhánh `main` để chặn force-push.
 9. Thêm chức năng xóa video đã tải lên và hạn mức dung lượng cho thư mục `data/videos/uploads`.
+10. Viết test an toàn trên SUMO thật: mỗi bước đọc `getRedYellowGreenState`, đối chiếu ma trận xung đột từ mạng SUMO, kiểm tra có pha vàng 3 s khi đổi pha (TC-SAFE-05, TC-SAFE-06).
+11. Chế độ camera offline: giữ pha theo vòng cố định thay vì Max-Pressure trên số liệu 0, hoặc tự chuyển sang `fused`.
+12. Thêm bộ điều khiển tính chu kỳ theo Webster từ lưu lượng `flow_per_min` mà camera đếm được, làm phương án so sánh với LLM và Max-Pressure.
 
 ---
 

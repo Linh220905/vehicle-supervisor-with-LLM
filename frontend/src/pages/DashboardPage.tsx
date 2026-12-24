@@ -5,7 +5,9 @@ import {
   AlertTriangle,
   Clock,
   ExternalLink,
+  Info,
   ListOrdered,
+  PlusCircle,
   Siren,
   TrafficCone,
   Wifi,
@@ -14,6 +16,7 @@ import {
 import { get } from "../api/client";
 import type { Health, RunDetail, RunList } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { workspaceFor } from "../roles";
 import AlertList from "../components/AlertList";
 import CameraStream from "../components/CameraStream";
 import DecisionFeed from "../components/DecisionFeed";
@@ -26,7 +29,16 @@ import { useRunSocket } from "../hooks/useRunSocket";
 import { CONTROLLER_LABEL, OBS_LABEL, formatSimTime } from "../utils/format";
 
 export default function DashboardPage() {
-  const { can } = useAuth();
+  const { user, can } = useAuth();
+  const ws = user ? workspaceFor(user.role) : null;
+  const canCreate = can("admin", "operator");
+  const title = canCreate ? "Điều khiển trực tiếp" : "Giám sát trực tiếp";
+  const notice = ws?.notice ? (
+    <div className={`flex items-start gap-2 rounded-xl border px-4 py-2.5 text-xs ${ws.accent.banner}`} role="note">
+      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <span>{ws.notice}</span>
+    </div>
+  ) : null;
   const [params, setParams] = useSearchParams();
   const health = useQuery({ queryKey: ["health"], queryFn: () => get<Health>("/health"), refetchInterval: 3000 });
   const recent = useQuery({ queryKey: ["runs", "recent"], queryFn: () => get<RunList>("/runs?limit=20"), refetchInterval: 5000 });
@@ -47,27 +59,31 @@ export default function DashboardPage() {
 
   if (!runId && !recent.isLoading) {
     return (
-      <Card title="Giám sát trực tiếp">
-        <Empty>
-          Chưa có lần chạy nào.{" "}
-          {can("admin", "operator") && (
-            <Link className="font-medium text-sky-600 underline hover:text-sky-500 dark:text-sky-400" to="/runs?new=1">
-              Tạo lần chạy đầu tiên
-            </Link>
-          )}
-        </Empty>
-      </Card>
+      <div className="space-y-4">
+        {notice}
+        <Card title={title}>
+          <Empty>
+            Chưa có lần chạy nào.{" "}
+            {canCreate && (
+              <Link className="font-medium text-sky-600 underline hover:text-sky-500 dark:text-sky-400" to="/runs?new=1">
+                Tạo lần chạy đầu tiên
+              </Link>
+            )}
+          </Empty>
+        </Card>
+      </div>
     );
   }
 
   return (
     <div className="space-y-4">
+      {notice}
       {/* Slim command header */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-[#24324E] dark:bg-[#0F1629]">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-50">
-              Giám sát trực tiếp
+              {title}
             </h1>
             <StatusBadge status={live.status ?? run.data?.status ?? null} />
             <span
@@ -108,6 +124,12 @@ export default function DashboardPage() {
             <Link className="btn-secondary text-xs" to={`/runs/${runId}`}>
               <ExternalLink className="h-3.5 w-3.5" />
               Chi tiết
+            </Link>
+          )}
+          {canCreate && ws && (
+            <Link className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${ws.accent.button}`} to="/runs?new=1">
+              <PlusCircle className="h-3.5 w-3.5" />
+              Tạo lần chạy
             </Link>
           )}
         </div>

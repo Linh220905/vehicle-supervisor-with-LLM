@@ -50,6 +50,47 @@ def mp_phase(env: Any, phase_num: int, observation_source: str = "detector", cam
     return None if recommended is None else recommended % phase_num
 
 
+CAMERA_OFFLINE_GREEN_SECONDS = 20
+# Controllers whose decision is driven by occupancy, i.e. by the camera in camera mode.
+OCCUPANCY_CONTROLLERS = ("llm", "maxpressure")
+
+
+def camera_offline(observation_source: str, camera: dict | None) -> bool:
+    """The run relies on the camera alone and the camera currently gives no readings."""
+    return observation_source == "camera" and (camera is None or camera.get("status") == "offline")
+
+
+class CameraOfflineRotation:
+    """Fixed-cycle fallback while a camera-only run has lost its camera.
+
+    With every reading missing, Max-Pressure scores all phases 0 and keeps picking phase 0,
+    so the other approaches would wait forever. Like a signal cabinet falling back to its fixed
+    plan, each phase instead stays green for `green_seconds` and then hands over to the next one.
+    The decision is reported with source `fixtime`, so the WebSocket contract is unchanged.
+    """
+
+    def __init__(self, green_seconds: int = CAMERA_OFFLINE_GREEN_SECONDS):
+        self.green_seconds = green_seconds
+        self.reset()
+
+    def reset(self) -> None:
+        self._phase: int | None = None
+        self._since = 0.0
+
+    def decide(self, sim_time: float, previous_phase_id: int, phase_num: int) -> DecisionResult:
+        if self._phase is None:  # camera just went offline: finish a full green on the current phase first
+            self._phase, self._since = previous_phase_id % phase_num, sim_time
+        elif sim_time - self._since >= self.green_seconds:
+            self._phase, self._since = (self._phase + 1) % phase_num, sim_time
+        return DecisionResult(
+            phase_id=self._phase,
+            source="fixtime",
+            explanation=(
+                f"Camera offline: cycling phases with {self.green_seconds}s green each until the camera recovers."
+            ),
+        )
+
+
 class Controller:
     name = "base"
     delta_time = 5

@@ -63,7 +63,7 @@ def test_session_maxpressure_real_sumo(scenario, tmp_path, ws_validator):
 
 @pytest.mark.skipif(not HAVE_SUMO, reason="SUMO/TransSimHub not installed")
 def test_cli_still_runs(tmp_path):
-    """NFR06: the original CLI keeps working next to the service layer."""
+    """NFR-06: the original CLI keeps working next to the service layer."""
     log = tmp_path / "cli.jsonl"
     subprocess.run(
         [

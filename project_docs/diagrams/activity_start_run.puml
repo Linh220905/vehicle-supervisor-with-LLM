@@ -1,0 +1,60 @@
+@startuml activity_start_run
+title Sơ đồ activity - UC06 Tạo và bắt đầu lần chạy
+
+|Operator|
+start
+:Mở trang Lần chạy → Tạo lần chạy\n(hoặc "Tạo lần chạy tại đây" trên bản đồ);
+:Chọn kịch bản, file sự kiện, bộ điều khiển,\ncấu hình LLM, nguồn quan sát, camera, thời gian;
+:Bấm "Bắt đầu chạy";
+
+|Backend (RunManager)|
+if (Vai trò là operator hoặc admin?) then (không)
+  :403 FORBIDDEN;
+  stop
+endif
+if (Đang có lần chạy khác?) then (có)
+  :409 RUN_ALREADY_ACTIVE;
+  stop
+endif
+if (File sự kiện hợp lệ\nvà nằm trong scenarios/{kịch bản}/events?) then (không)
+  :EVENT_CONFIG_NOT_FOUND;
+  stop
+endif
+if (Nguồn quan sát là camera/fused?) then (có)
+  if (Đã chọn camera?) then (không)
+    :CAMERA_REQUIRED;
+    stop
+  elseif (Camera cùng kịch bản?) then (không)
+    :CAMERA_SCENARIO_MISMATCH;
+    stop
+  else (có)
+    :Bật CameraPipeline (YOLO);
+    if (Khởi động được?) then (không)
+      :DETECTOR_NOT_IMPLEMENTED /\nCAMERA_START_FAILED;
+      stop
+    endif
+  endif
+endif
+if (Chế độ real + bộ điều khiển LLM\nmà không có cấu hình LLM?) then (có)
+  :LLM_PROFILE_REQUIRED;
+  stop
+endif
+:Ghi bản ghi Run (status = queued);
+:Tạo luồng run-{id}, chạy session;
+
+fork
+  |Luồng mô phỏng|
+  :status = running;
+  :Lặp bước quyết định\n(xem activity_decision_step);
+  if (SUMO lỗi?) then (có)
+    :status = failed + thông báo lỗi;
+  else (không)
+    :status = finished / stopped;
+  endif
+fork again
+  |Operator|
+  :Chuyển sang trang Giám sát trực tiếp;
+  :Nhận dữ liệu qua WebSocket;
+end fork
+stop
+@enduml

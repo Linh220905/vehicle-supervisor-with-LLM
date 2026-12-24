@@ -1,0 +1,57 @@
+@startuml use_case_run_control
+title Phân hệ Điều khiển lần chạy - Sơ đồ use case
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Viewer" as Viewer
+actor "Supervisor" as Supervisor
+actor "Operator" as Operator
+actor "SUMO" as SUMO <<system>>
+actor "Dịch vụ LLM" as LLM <<system>>
+actor "Camera" as Cam <<system>>
+
+Supervisor --|> Viewer
+Operator --|> Supervisor
+
+rectangle "Phân hệ Điều khiển lần chạy" {
+  usecase "UC06 Tạo và bắt đầu lần chạy" as UC06
+  usecase "UC07 Tạm dừng / tiếp tục / dừng" as UC07
+  usecase "UC08 Giám sát trực tiếp" as UC08
+  usecase "UC09 Ép pha thủ công" as UC09
+  usecase "UC17 Hủy ép pha" as UC17
+  usecase UC13 as "UC13 Ra quyết định pha tự động
+--
+extension points
+Nhận pha từ LLM"
+  usecase "UC18 Kiểm tra pha hợp lệ" as UC18
+  usecase "UC19 Dự phòng Max-Pressure" as UC19
+}
+
+Viewer --> UC08
+Supervisor --> UC07
+Supervisor --> UC17
+Operator --> UC06
+Operator --> UC09
+
+SUMO --> UC13
+UC13 -- LLM
+UC13 -- Cam
+UC06 -- SUMO
+UC06 -- Cam
+UC07 -- SUMO
+UC08 -- Cam
+
+UC09 ..> UC18 : <<include>>
+UC13 ..> UC18 : <<include>>
+UC19 .> UC13 : <<extend>>\n[LLM lỗi / quá 10 s /\nvẫn sai sau 1 lần nhắc]
+
+note bottom of UC18
+  Chỉ số pha phải thuộc 0..phase_num-1.
+  SUMO tự chèn 3 giây vàng + đỏ khi đổi pha.
+end note
+note right of Supervisor
+  Không tạo lần chạy, không ép pha
+  (API trả 403).
+end note
+@enduml
