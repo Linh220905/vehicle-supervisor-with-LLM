@@ -5,7 +5,7 @@
 > **Phần mềm điều khiển giao thông tích hợp camera và LLM.**
 >
 > Đây là nguồn sự thật duy nhất cho cả nhóm và các AI agent làm việc trên repo. Mọi agent phải đọc file này trước khi làm một task.
-> README gốc ([README.md](../README.md)) mô tả lõi nghiên cứu LA-Light: không sửa file đó.
+> README gốc ([README.md](../research/LA_LIGHT.md)) mô tả lõi nghiên cứu LA-Light: không sửa file đó.
 
 **Trạng thái (06/12/2026):** hệ thống đã chạy được đầy đủ, gồm backend, frontend, camera, LLM, SUMO thật và tài liệu. Còn lại:
 - **T46:** thực nghiệm với LLM thật (tùy chọn).
@@ -19,7 +19,7 @@ Chi tiết ở [docs/handoff/](handoff).
 
 | Phần | Nguồn |
 |---|---|
-| `la_light/` (trừ `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `research/run_*.py`, `research/analyze_tsc_results.py`, [README.md](../README.md) | Dự án gốc LA-Light, giữ nguyên |
+| `la_light/` (trừ `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `research/run_*.py`, `research/analyze_tsc_results.py`, [README.md](../research/LA_LIGHT.md) | Dự án gốc LA-Light, giữ nguyên |
 | `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `docs/`, Docker, CI, `README_DOAN*.md` | Nhóm đồ án phát triển |
 
 ---
@@ -113,7 +113,7 @@ Hệ thống gồm bốn tầng, gọi theo thứ tự từ trên xuống:
 | Backend | FastAPI, Pydantic v2, SQLAlchemy 2, SQLite (WAL), python-jose (JWT), passlib/bcrypt, cryptography (Fernet), uvicorn |
 | Frontend | React 18, Vite 5, TypeScript, TailwindCSS, React Router, TanStack Query, Recharts, `openapi-typescript` |
 | Kiểm thử | pytest, pytest-cov, jsonschema, TestClient; Vitest, Testing Library; Playwright (e2e, chạy tay) |
-| Chất lượng code | ruff (`ruff.toml`), ESLint, `tsc` |
+| Chất lượng code | ruff (`pyproject.toml`), ESLint, `tsc` |
 | Triển khai | `Dockerfile` (một container chứa API và frontend đã build), `docker-compose.yml`, CI GitHub Actions |
 
 ### 3.2 Quyết định thiết kế
@@ -177,7 +177,7 @@ LLM-Assisted-Light/
     handoff/A0.md ... A5.md        MỌI agent: mỗi agent một file
   scenarios/                       có sẵn, A1 (file sự kiện mới có thể tạo từ giao diện)
   Dockerfile, docker-compose.yml, .dockerignore, .env.example, requirements-sim.txt
-  pytest.ini, ruff.toml, .github/workflows/ci.yml        A0
+  pyproject.toml, .github/workflows/ci.yml               A0
   research/run_*.py, research/analyze_tsc_results.py                       có sẵn, KHÔNG sửa
 ```
 
@@ -368,7 +368,7 @@ Mỗi vai trò có thể là một AI agent hoặc một thành viên trong nhó
 
 | Agent | Sở hữu | Trách nhiệm |
 |---|---|---|
-| **A0** Lead / Integrator | `docs/README_DOAN.md`, `docs/README_DOAN.en.md`, `AGENTS.md`, `contracts/`, Docker, `.env.example`, `.github/`, `.gitignore`, `pytest.ini`, `ruff.toml` | Contract, CI, review và merge, xử lý xung đột, kiểm thử tích hợp |
+| **A0** Lead / Integrator | `docs/README_DOAN.md`, `docs/README_DOAN.en.md`, `AGENTS.md`, `contracts/`, Docker, `.env.example`, `.github/`, `.gitignore`, `pyproject.toml` | Contract, CI, review và merge, xử lý xung đột, kiểm thử tích hợp |
 | **A1** Core / Simulation | `la_light/**`, `scenarios/**` (không sửa `research/run_*.py`, `research/analyze_tsc_results.py`) | Session, bộ điều khiển, mock, camera cho LLM. Không đổi hành vi của `la_light/env`, `la_light/llm` |
 | **A2** Vision | `vision/**` | Nguồn hình, bộ nhận diện, ROI, pipeline. **T30: gắn model của nhóm vào `vision/custom_detector.py`** |
 | **A3** Backend | `backend/**` | API, cơ sở dữ liệu, xác thực, RunManager, CameraService, báo cáo |

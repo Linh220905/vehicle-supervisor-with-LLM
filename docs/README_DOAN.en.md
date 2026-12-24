@@ -5,7 +5,7 @@
 > **Traffic signal control software with camera and LLM integration.**
 >
 > This file is the single source of truth for the team and for every AI agent working in this repository. Every agent must read it before starting a task.
-> The original README ([README.md](../README.md)) describes the LA-Light research core. Do not edit that file.
+> The original README ([README.md](../research/LA_LIGHT.md)) describes the LA-Light research core. Do not edit that file.
 
 **Status (2026-12-06):** the system runs end to end: backend, frontend, camera, LLM, real SUMO, and documentation. Remaining:
 - **T46:** experiments with a real LLM (optional).
@@ -19,7 +19,7 @@ This project builds on the open-source research project **LA-Light** ([Traffic-A
 
 | Part | Source |
 |---|---|
-| `la_light/` (except `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `research/run_*.py`, `research/analyze_tsc_results.py`, [README.md](../README.md) | Original LA-Light project, unchanged |
+| `la_light/` (except `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `research/run_*.py`, `research/analyze_tsc_results.py`, [README.md](../research/LA_LIGHT.md) | Original LA-Light project, unchanged |
 | `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `docs/`, Docker, CI, `README_DOAN*.md` | Developed by the project team |
 
 ---
@@ -113,7 +113,7 @@ The system has four layers. Each layer calls the one below it.
 | Backend | FastAPI, Pydantic v2, SQLAlchemy 2, SQLite (WAL), python-jose (JWT), passlib/bcrypt, cryptography (Fernet), uvicorn |
 | Frontend | React 18, Vite 5, TypeScript, TailwindCSS, React Router, TanStack Query, Recharts, `openapi-typescript` |
 | Testing | pytest, pytest-cov, jsonschema, TestClient; Vitest, Testing Library; Playwright (manual e2e) |
-| Code quality | ruff (`ruff.toml`), ESLint, `tsc` |
+| Code quality | ruff (`pyproject.toml`), ESLint, `tsc` |
 | Deployment | `Dockerfile` (one container serving the API and the built frontend), `docker-compose.yml`, GitHub Actions CI |
 
 ### 3.2 Design decisions
@@ -177,7 +177,7 @@ LLM-Assisted-Light/
     handoff/A0.md ... A5.md        EVERY agent: one file per agent
   scenarios/                       existing, A1 (new event files can be created from the UI)
   Dockerfile, docker-compose.yml, .dockerignore, .env.example, requirements-sim.txt
-  pytest.ini, ruff.toml, .github/workflows/ci.yml        A0
+  pyproject.toml, .github/workflows/ci.yml               A0
   research/run_*.py, research/analyze_tsc_results.py                       existing, DO NOT edit
 ```
 
@@ -368,7 +368,7 @@ Each role can be an AI agent or a team member. One person can hold several roles
 
 | Agent | Owns | Responsibilities |
 |---|---|---|
-| **A0** Lead / Integrator | `docs/README_DOAN.md`, `docs/README_DOAN.en.md`, `AGENTS.md`, `contracts/`, Docker, `.env.example`, `.github/`, `.gitignore`, `pytest.ini`, `ruff.toml` | Contracts, CI, review and merge, conflict resolution, integration testing |
+| **A0** Lead / Integrator | `docs/README_DOAN.md`, `docs/README_DOAN.en.md`, `AGENTS.md`, `contracts/`, Docker, `.env.example`, `.github/`, `.gitignore`, `pyproject.toml` | Contracts, CI, review and merge, conflict resolution, integration testing |
 | **A1** Core / Simulation | `la_light/**`, `scenarios/**` (not `research/run_*.py`, `research/analyze_tsc_results.py`) | Session, controllers, mock, camera input for the LLM. Must not change the behavior of `la_light/env` and `la_light/llm` |
 | **A2** Vision | `vision/**` | Frame sources, detector, ROI, pipeline. **T30: plug the team's model into `vision/custom_detector.py`** |
 | **A3** Backend | `backend/**` | API, database, authentication, RunManager, CameraService, reports |

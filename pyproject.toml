@@ -1,0 +1,34 @@
+[project]
+name = "smartlight"
+version = "1.0.0"
+description = "SmartLight: traffic signal control with camera (YOLO) and LLM, simulated in SUMO"
+requires-python = ">=3.10"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+# Dependencies: backend/requirements.txt, requirements-sim.txt (SUMO), vision/requirements-model.txt (YOLO)
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["la_light/service/tests", "vision/tests", "backend/tests"]
+markers = [
+    "sumo: needs SUMO + TransSimHub installed (SUMO_HOME set)",
+    "llm: needs a real LLM API key",
+    "model: needs trained detector weights (python -m vision.download_models)",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+include = ["la_light/service/**/*.py", "vision/**/*.py", "backend/**/*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP"]
+ignore = ["B008"]  # FastAPI Depends() in argument defaults is idiomatic
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "basic"
+extraPaths = ["."]
+reportIncompatibleMethodOverride = "warning"

@@ -925,7 +925,7 @@ docker build -t smartlight --build-arg INSTALL_MODEL=true . # thêm model (PyTor
 | Hệ thống (SUMO thật) | pytest `-m sumo` | Max-Pressure trên SUMO thật (3way, 4way), API ở `SIM_MODE=real`, CLI gốc vẫn chạy | Có (không chặn merge) |
 | End-to-end giao diện | Playwright (chạy tay) | Đăng nhập → tạo lần chạy → giám sát → ép pha → camera/ROI → chi tiết → so sánh → điện thoại | Không |
 
-**Marker pytest** (`pytest.ini`): `sumo` (cần SUMO + TransSimHub + `SUMO_HOME`), `llm` (cần API key thật), `model` (cần trọng số và `ultralytics`). Test `model` còn có `skipif`, nên tự bỏ qua khi thiếu trọng số, thư viện hoặc video. CI (`.github/workflows/ci.yml`) có 3 job: `python` (ruff, kiểm tra OpenAPI, `pytest -m "not sumo and not llm"` kèm coverage), `sumo` (`continue-on-error: true`), `frontend` (`gen:api` + `git diff --exit-code`, lint, test, build).
+**Marker pytest** (`pyproject.toml`): `sumo` (cần SUMO + TransSimHub + `SUMO_HOME`), `llm` (cần API key thật), `model` (cần trọng số và `ultralytics`). Test `model` còn có `skipif`, nên tự bỏ qua khi thiếu trọng số, thư viện hoặc video. CI (`.github/workflows/ci.yml`) có 3 job: `python` (ruff, kiểm tra OpenAPI, `pytest -m "not sumo and not llm"` kèm coverage), `sumo` (`continue-on-error: true`), `frontend` (`gen:api` + `git diff --exit-code`, lint, test, build).
 
 ### 7.2 Số lượng test (đếm tĩnh từ mã nguồn, 17/12/2026)
 
@@ -1045,7 +1045,7 @@ Dự án tổ chức theo mô hình "đa agent": mỗi vai trò có thể là m�
 
 | Agent | Sở hữu | Trách nhiệm |
 |---|---|---|
-| **A0** Lead / Integrator | `README_DOAN*.md`, `AGENTS.md`, `contracts/`, Docker, `.env.example`, `.github/`, `.gitignore`, `pytest.ini`, `ruff.toml` | Contract, CI, review và merge, xử lý xung đột, kiểm thử tích hợp |
+| **A0** Lead / Integrator | `README_DOAN*.md`, `AGENTS.md`, `contracts/`, Docker, `.env.example`, `.github/`, `.gitignore`, `pyproject.toml` | Contract, CI, review và merge, xử lý xung đột, kiểm thử tích hợp |
 | **A1** Core / Simulation | `la_light/**`, `scenarios/**` (không sửa `research/run_*.py`, `research/analyze_tsc_results.py`) | Session, bộ điều khiển, mock, camera cho LLM; không đổi hành vi `la_light/env`, `la_light/llm` |
 | **A2** Vision | `vision/**` | Nguồn hình, bộ nhận diện, ROI, pipeline, gắn model của nhóm (T30) |
 | **A3** Backend | `backend/**` | API, DB, xác thực, `RunManager`, `CameraService`, báo cáo |
