@@ -1,0 +1,65 @@
+{
+  "video": "data/videos/drive_raw/IMG_9468.MOV",
+  "reference_image": "data/calibration/IMG_9468_ref.jpg",
+  "reference_size": [
+    1920,
+    1080
+  ],
+  "speed_calibration": {
+    "image_points": [
+      [
+        0.36615,
+        0.59074
+      ],
+      [
+        0.43073,
+        0.58796
+      ],
+      [
+        0.46302,
+        0.86111
+      ],
+      [
+        0.32448,
+        0.88241
+      ]
+    ],
+    "width_m": 3.5,
+    "length_m": 20.0
+  },
+  "method": {
+    "marking": "QCVN 41:2024 vach 2.1: net 1-3 m, khoang trong 3-9 m, ti le 1:3",
+    "measured_dash_to_period": 0.27,
+    "period_m": 4.0,
+    "dash_m": 1.0,
+    "gap_m": 3.0,
+    "periods_in_quad": 5,
+    "lane_width_m": 3.5,
+    "quad_px_order": "far-left, far-right, near-right, near-left (pixels in reference_image)",
+    "quad_px": [
+      [
+        703,
+        638
+      ],
+      [
+        827,
+        635
+      ],
+      [
+        889,
+        930
+      ],
+      [
+        623,
+        953
+      ]
+    ],
+    "note": "Lan giua 2 vach 2.1 (L1 trai, L2 phai) chieu xe chay toi camera; tu dinh vach thu 2 (y~636) den dinh vach thu 7 (y~930-953) = 5 chu ky vach."
+  },
+  "speed_zone_m": [
+    -4.0,
+    11.0,
+    -1.0,
+    25.0
+  ]
+}

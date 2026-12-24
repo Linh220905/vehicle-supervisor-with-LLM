@@ -7,6 +7,9 @@ Optional per camera (CameraConfig fields, or the same keys in detector_options):
   Use target_fps >= 10: at 5 fps fast motorbikes jump too far between frames for the tracker.
 - stabilize: true or "path/to/reference.jpg": compensate camera shake/drift (vision/stabilizer.py).
   Detections are mapped onto the reference frame before ROIs and lines are applied.
+- speed_calibration {"image_points": 4 x [x, y] 0..1, "width_m", "length_m"}: a road rectangle of known
+  size (e.g. one lane x N lane-marking periods, data/calibration/*.json). Adds avg_speed_kmh (median
+  over vehicles) and speed_samples to observation["movements"][m] (vision/speed.py). Turns tracking on.
 """
 
 from __future__ import annotations
@@ -26,12 +29,17 @@ from vision.counter import LaneCounter, utc_now
 from vision.detector import VehicleDetector, load_detector
 from vision.emergency_lights import EmergencyLightDetector
 from vision.line_counter import LineCounter
+from vision.speed import GroundPlane, SpeedEstimator
 from vision.sources import FrameSource, PushFrameSource, open_source
 from vision.stabilizer import Stabilizer, load_reference, warp_points
 from vision.types import CameraConfig, Detection
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-PIPELINE_OPTIONS = ("count_lines", "stabilize")  # detector_options keys used by the pipeline, not the detector
+PIPELINE_OPTIONS = (
+    "count_lines",
+    "stabilize",
+    "speed_calibration",
+)  # detector_options keys used by the pipeline, not the detector
 
 
 def warp_detection(det: Detection, H: np.ndarray) -> Detection:
@@ -109,12 +117,14 @@ class CameraPipeline:
         lines = config.count_lines or options.get("count_lines") or {}
         stabilize = config.stabilize or options.get("stabilize") or False
         detector_options = {k: v for k, v in options.items() if k not in PIPELINE_OPTIONS}
-        if lines:
-            detector_options.setdefault("track", True)  # crossing a line needs track ids
+        speed_calibration = options.get("speed_calibration")
+        if lines or speed_calibration:
+            detector_options.setdefault("track", True)  # crossing a line / measuring speed needs track ids
         self.detector = detector or load_detector(config.detector, config.confidence, detector_options)
         self.source = source or open_source(config)
         self.counter = LaneCounter(config.rois, config.anchor)
         self.line_counter = LineCounter(lines, config.rois, config.anchor) if lines else None
+        self.speed = SpeedEstimator(GroundPlane.from_config(speed_calibration)) if speed_calibration else None
         self.light_detector = EmergencyLightDetector()
         self.stabilizer: Stabilizer | None = None
         if stabilize:
@@ -205,6 +215,8 @@ class CameraPipeline:
                         movement_id, {"vehicle_count": 0, "occupancy_est": 0.0, "classes": {}}
                     )
                     entry["emergency_flashing_count"] = entry.get("emergency_flashing_count", 0) + hits
+        if self.speed is not None:
+            self._update_speed(observation, roi_groups, now, w, h)
         assigned = {id(d) for group in roi_groups for d in group}
         in_roi = [id(d) in assigned for d in counted]  # counted[i] is detections[i], warped when stabilised
         annotated = annotate(frame, self.counter, detections, observation, to_frame, self.line_counter, in_roi)
@@ -216,6 +228,20 @@ class CameraPipeline:
             self._annotated_jpeg = ann.tobytes() if ann_ok else None
             self._last_frame_at = now
         return observation
+
+    def _update_speed(self, observation: dict, roi_groups: list, now: float, w: int, h: int) -> None:
+        items = [
+            (d.track_id, movement_id, d.anchor_point(self.config.anchor))
+            for (movement_id, _), group in zip(self.counter.polygons(w, h), roi_groups, strict=True)
+            for d in group
+            if d.track_id is not None
+        ]
+        self.speed.update(items, now, w, h)
+        for movement_id, speed in self.speed.summary().items():
+            entry = observation["movements"].setdefault(
+                movement_id, {"vehicle_count": 0, "occupancy_est": 0.0, "classes": {}}
+            )
+            entry.update(speed)
 
     # ---- outputs -------------------------------------------------------------
     def latest_observation(self) -> dict:
