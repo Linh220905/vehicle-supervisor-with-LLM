@@ -34,7 +34,7 @@ Five-stage hybrid decision-making for human-AI collaborative traffic control:
 5. **Execution Feedback**: Implements decisions with explainable justifications
 
 <div align=center>
-  <img width="90%" src="docs/assets/framework.png" />
+  <img width="90%" src="../docs/assets/framework.png" />
 </div>
 
 ## 🌐 Complex Urban Scenarios
@@ -46,8 +46,8 @@ LA-Light is built for **dynamic special events** in urban traffic:
 - **`SENSOR_FAILURES`** — occupancy readings are masked
 
 <div align="center">
-  <img width="45%" src="docs/assets/roadblock.png" />
-  <img width="45%" src="docs/assets/special_vehicle.png" />
+  <img width="45%" src="../docs/assets/roadblock.png" />
+  <img width="45%" src="../docs/assets/special_vehicle.png" />
 </div>
 <p align="center">
   <strong>Left — Road blockage (<code>ACCIDENTS</code>)</strong> &nbsp;·&nbsp; <strong>Right — Special vehicle (<code>SPECIAL_VEHICLES</code>)</strong>
@@ -121,7 +121,7 @@ python -m research.analyze_tsc_results \
   --output /tmp/traffic_comparison.json
 ```
 
-The report compares travel time, waiting time, and completion counts for ordinary and special vehicles separately. Travel and waiting averages cover completed trips; `--event-config` excludes accident obstacles. See [event configuration details](docs/event_config.md) for custom scenarios.
+The report compares travel time, waiting time, and completion counts for ordinary and special vehicles separately. Travel and waiting averages cover completed trips; `--event-config` excludes accident obstacles. See [event configuration details](../docs/event_config.md) for custom scenarios.
 
 ## 🎥 LA-Light Joint Decision-Making Demo
 

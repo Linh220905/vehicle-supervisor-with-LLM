@@ -1,5 +1,7 @@
 # research/: LA-Light research CLIs
 
+Original LA-Light README (paper, framework, citation): [LA_LIGHT.md](LA_LIGHT.md).
+
 The original command-line tools of LA-Light, kept as they were. They are not part of the web product
 (the web runs simulations through `la_light/service`), except `analyze_tsc_results.summarize_tripinfo`, which
 the service uses to summarise each run.
