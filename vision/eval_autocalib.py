@@ -1,6 +1,6 @@
 """Evaluate automatic speed calibration (vision/autocalib.py) against the lane-marking ground truth.
 
-The lane-marking calibration (data/calibration/*.json, project_docs/speed_calibration.md) gives reference
+The lane-marking calibration (data/calibration/*.json, docs/speed_calibration.md) gives reference
 speeds. Automatic methods see only what the detector sees (boxes + tracks + the reference image) and are
 scored per vehicle against those reference speeds.
 

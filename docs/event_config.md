@@ -9,8 +9,8 @@ scenarios/<scenario>/events/*.yaml
 Use them with:
 
 ```bash
-python run_llm_tsc.py --scenario 4way --phase-num 4 --event-config scenarios/4way/events/accident_set1.yaml
-python run_maxpressure.py --scenario 4way --phase-num 4 --event-config scenarios/4way/events/accident_set1.yaml
+python -m research.run_llm_tsc --scenario 4way --phase-num 4 --event-config scenarios/4way/events/accident_set1.yaml
+python -m research.run_maxpressure --scenario 4way --phase-num 4 --event-config scenarios/4way/events/accident_set1.yaml
 ```
 
 `--event-config` must be an existing YAML path. Short names such as

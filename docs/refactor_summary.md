@@ -9,8 +9,8 @@ llm_tsc/          Lightweight LLM agent, tools, event config, baseline logic
 traffic_env/      SUMO/TSHub environment and wrappers
 scenarios/        3way/4way SUMO scenarios and event YAML files
 tests/            Lightweight tests
-run_llm_tsc.py    Main LLM-based controller
-run_maxpressure.py Max-pressure baseline
+research/run_llm_tsc.py    Main LLM-based controller
+research/run_maxpressure.py Max-pressure baseline
 ```
 
 ## Removed
@@ -29,8 +29,8 @@ run_maxpressure.py Max-pressure baseline
 ## Commands
 
 ```bash
-python run_llm_tsc.py --scenario 4way --phase-num 4 --event-config scenarios/4way/events/accident_set1.yaml
-python run_maxpressure.py --scenario 4way --phase-num 4 --event-config scenarios/4way/events/accident_set1.yaml
+python -m research.run_llm_tsc --scenario 4way --phase-num 4 --event-config scenarios/4way/events/accident_set1.yaml
+python -m research.run_maxpressure --scenario 4way --phase-num 4 --event-config scenarios/4way/events/accident_set1.yaml
 python -m pytest tests
 ```
 

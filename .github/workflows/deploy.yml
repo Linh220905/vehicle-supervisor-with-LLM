@@ -8,7 +8,7 @@ name: Deploy
 #   VPS_HOST     public IP of the VPS
 #   VPS_USER     SSH user (azureuser)
 #   VPS_SSH_KEY  private deploy key; its public key is in ~/.ssh/authorized_keys on the VPS
-# One-time VPS setup and data layout: project_docs/deploy.md
+# One-time VPS setup and data layout: docs/deploy.md
 
 on:
   workflow_run:

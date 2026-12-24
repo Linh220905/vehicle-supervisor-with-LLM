@@ -1,4 +1,4 @@
-"""Database tables (README_DOAN.md, section 5.7)."""
+"""Database tables (docs/README_DOAN.md, section 5.7)."""
 
 from __future__ import annotations
 

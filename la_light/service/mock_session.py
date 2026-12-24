@@ -102,7 +102,7 @@ def mock_static(scenario: str, controller: str, observation_source: str) -> dict
 
 
 class MockSession:
-    """Drop-in replacement for SimulationSession (README_DOAN.md, NFR-01)."""
+    """Drop-in replacement for SimulationSession (docs/README_DOAN.md, NFR-01)."""
 
     def __init__(
         self,

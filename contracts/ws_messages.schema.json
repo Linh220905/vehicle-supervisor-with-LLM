@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://smartlight.local/contracts/ws_messages.schema.json",
   "title": "SmartLight WebSocket messages (/ws/runs/{run_id})",
-  "description": "Every server message is an envelope {type, run_id, ts, data}. Source of truth: README_DOAN.md section 5. Change only through A0.",
+  "description": "Every server message is an envelope {type, run_id, ts, data}. Source of truth: docs/README_DOAN.md section 5. Change only through A0.",
   "oneOf": [
     {"$ref": "#/$defs/RunStatusMessage"},
     {"$ref": "#/$defs/RunStaticMessage"},

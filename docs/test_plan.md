@@ -44,7 +44,7 @@ cd frontend && npm run lint && npm test && npm run build
 | FR-15 | `test_session.py::test_maxpressure_session_emits_valid_messages`, `test_camera_mode_mp_and_llm_snapshot`; `test_session_sumo.py::test_session_maxpressure_real_sumo` | Pha chọn = pha có tổng chiếm dụng lớn nhất, cả từ cảm biến và từ camera |
 | FR-16 | `test_session.py::test_llm_api_error_falls_back_to_mp`; `backend/tests/test_runs.py::test_pause_resume_override_stop` (ép pha 9 → `INVALID_PHASE`) | Không có quyết định nào ngoài `0..phase_num-1` tới SUMO |
 | FR-17 | `backend/tests/test_locations.py`, `frontend/src/test/map.test.tsx` | CRUD địa điểm chỉ Admin; tạo lần chạy từ địa điểm điền sẵn kịch bản và camera |
-| NFR-06 | `test_session_sumo.py::test_cli_still_runs` | `run_fixtime.py` chạy và ghi nhật ký quyết định |
+| NFR-06 | `test_session_sumo.py::test_cli_still_runs` | `research/run_fixtime.py` chạy và ghi nhật ký quyết định |
 | SUMO thật | `test_session_sumo.py::test_session_maxpressure_real_sumo[3way,4way]`, `backend/tests/test_real_sumo.py` | Quyết định = Max-Pressure ở mọi bước; có cảnh báo xe ưu tiên và tai nạn; có chỉ số tripinfo |
 
 ### 3.1 Ca kiểm thử an toàn

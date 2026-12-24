@@ -1,4 +1,4 @@
-"""Data types shared by the camera pipeline (README_DOAN.md, section 5.3)."""
+"""Data types shared by the camera pipeline (docs/README_DOAN.md, section 5.3)."""
 
 from __future__ import annotations
 

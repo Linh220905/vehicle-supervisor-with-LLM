@@ -1,6 +1,6 @@
 """Vehicle speed in km/h from a calibrated road plane (planar homography).
 
-Calibration (per camera, drawn once on the reference frame, see project_docs/speed_calibration.md):
+Calibration (per camera, drawn once on the reference frame, see docs/speed_calibration.md):
 a quadrilateral on the road whose real size is known, given as 4 normalized image points in the order
 far-left, far-right, near-right, near-left, plus its real width_m (across the road) and length_m (along it).
 Lane markings give both: Vietnamese lane-dividing dashes (QCVN 41, vach 2.1) repeat with a fixed period,

@@ -2,7 +2,7 @@
 
 **Sản phẩm:** SmartLight Control Center, phần mềm điều khiển đèn giao thông tích hợp camera và LLM
 **Ngày đối chiếu với mã nguồn:** 22/12/2026
-**Tài liệu liên quan:** [SRS.md](SRS.md) (bản 2.0, 22/12/2026) · [test_plan.md](test_plan.md) · [architecture.md](architecture.md) · [bao_cao_du_an.md](bao_cao_du_an.md) · [diagrams/](diagrams/)
+**Tài liệu liên quan:** [SRS.md](SRS.md) (bản 2.0, 22/12/2026) · [test_plan.md](test_plan.md) · [architecture.md](architecture.md) · [bao_cao_du_an.md](bao_cao_du_an.md) · [diagrams/](diagrams)
 
 Chương này đặc tả yêu cầu của SmartLight Control Center theo cách tiếp cận của Sommerville. Yêu cầu được trình bày ở hai mức:
 - **Yêu cầu người dùng** (mục 2): viết bằng ngôn ngữ tự nhiên, cho người không chuyên đọc.
@@ -352,7 +352,7 @@ Mỗi yêu cầu có chỉ số đo được, cách kiểm chứng và kết qu�
 | NFR-05.1 | Dễ sử dụng | Giao diện phải dùng tiếng Việt. | 100 % nhãn, nút, thông báo hiển thị bằng tiếng Việt | Rà soát từng trang trong E2E | Đạt |
 | NFR-05.2 | Dễ sử dụng | Giao diện phải dùng được trên màn hình máy tính và điện thoại. | 0 thanh cuộn ngang ở độ rộng 1280 px và 390 px | E2E Playwright ở 1500 px và 390 px | Đạt, 0 lỗi console |
 | NFR-05.3 | Dễ sử dụng **[ĐỀ XUẤT]** | Operator mới phải tự tạo được lần chạy đầu tiên khi chỉ có hướng dẫn sử dụng. | ≥ 80 % người thử hoàn thành trong ≤ 5 phút **[ĐỀ XUẤT]** | Thử nghiệm với ≥ 3 người chưa dùng hệ thống, chỉ đưa [user_manual.md](user_manual.md) **[ĐỀ XUẤT]** | Chưa đo |
-| NFR-06 | Tương thích | Các CLI nghiên cứu gốc `run_*.py` phải chạy như trước khi có SmartLight. | Chạy hết kịch bản, 0 lỗi, định dạng nhật ký không đổi | `test_cli_still_runs` | Đạt |
+| NFR-06 | Tương thích | Các CLI nghiên cứu gốc `research/run_*.py` phải chạy như trước khi có SmartLight. | Chạy hết kịch bản, 0 lỗi, định dạng nhật ký không đổi | `test_cli_still_runs` | Đạt |
 | NFR-07.1 | Độ tin cậy | Hệ thống phải phát hiện camera mất tín hiệu. | Không có khung mới quá 3 giây → `offline`; cảnh báo `CAMERA_OFFLINE` ở bước quyết định kế tiếp | `test_pipeline_runs_and_goes_offline_when_stale`, `test_camera_offline_alert` | Đạt |
 | NFR-07.2 | Độ tin cậy | Hệ thống phải chuyển sang cảm biến khi camera mất ở chế độ `fused`. | Chuyển trong cùng bước phát hiện `offline`, cho 100 % hướng | `test_fuse_occupancy_offline_camera_uses_all_sumo` | Đạt |
 | NFR-07.3 | Độ tin cậy | Hệ thống phải giới hạn thời gian chờ LLM và dự phòng trong cùng bước. | Chờ ≤ 10 giây mỗi lời gọi; nhắc lại ≤ 1 lần; dự phòng trong cùng bước | `test_llm_api_error_falls_back_to_mp`, `test_llm_invalid_phase_is_retried_once_without_tools`, `test_llm_invalid_phase_twice_falls_back_to_mp` | Đạt |
@@ -658,7 +658,7 @@ end note
 | C-01 | Hệ thống chạy trên Python ≥ 3.10, Node.js ≥ 20, cơ sở dữ liệu SQLite (chế độ WAL), trên Windows và Linux. | Môi trường của nhóm và của lõi LA-Light |
 | C-02 | Mỗi thời điểm chỉ có một lần chạy hoạt động. | Thư viện TraCI/libsumo không an toàn khi gọi từ nhiều luồng |
 | C-03 | Chỉ luồng của lần chạy được gọi TraCI. Lệnh từ giao diện (tạm dừng, ép pha...) đi qua một kênh điều khiển dùng khóa và sự kiện. | Cùng lý do với C-02 |
-| C-04 | Không sửa lõi nghiên cứu: `la_light/env`, `la_light/llm`, `run_*.py`, `README.md`. | Giữ nguyên hành vi và khả năng tái lập của LA-Light (giấy phép Apache 2.0) |
+| C-04 | Không sửa lõi nghiên cứu: `la_light/env`, `la_light/llm`, `research/run_*.py`, `README.md`. | Giữ nguyên hành vi và khả năng tái lập của LA-Light (giấy phép Apache 2.0) |
 | C-05 | Dịch vụ LLM phải có API tương thích OpenAI. Mỗi quyết định mất 1–10 giây, nên khi dùng LLM, mô phỏng không chạy theo thời gian thực. | Thiết kế của agent LA-Light |
 | C-06 | Model YOLO thật cần GPU NVIDIA để đạt NFR-09. Thư viện model (`ultralytics`, PyTorch) được cài riêng, không bắt buộc với CI và image Docker mặc định. | Giữ CI nhẹ, đáp ứng NFR-01 |
 | C-07 | Contract REST được sinh từ `backend/app/schemas.py`. Contract WebSocket là JSON Schema viết tay, có test đối chiếu. | NFR-08 |
@@ -837,7 +837,7 @@ Năm điểm đầu đã được nhóm quyết định và xử lý ngày 22/12
 
 | # | Mô tả | Vị trí | Xử lý |
 |---|---|---|---|
-| 1 | NFR-12.2 yêu cầu mỗi pha xanh ≥ 5 giây, nhưng đèn cố định từng chấp nhận thời gian xanh 4 giây. | NFR-12.2, NFR-12.3, FR-19.1 | **Đã xử lý bằng cách sửa NFR.** Nhóm giữ mức tối thiểu 4 giây cho đèn cố định, giống CLI gốc `run_fixtime.py` và giới hạn của TransSimHub (thời gian xanh phải lớn hơn 3 giây vàng). NFR-12.2 nay chỉ áp dụng cho LLM, Max-Pressure, thủ công; đèn cố định theo NFR-12.3 (4–3 599 giây). Test: TC-SAFE-09 (3 giây bị từ chối, 4 giây được nhận) |
+| 1 | NFR-12.2 yêu cầu mỗi pha xanh ≥ 5 giây, nhưng đèn cố định từng chấp nhận thời gian xanh 4 giây. | NFR-12.2, NFR-12.3, FR-19.1 | **Đã xử lý bằng cách sửa NFR.** Nhóm giữ mức tối thiểu 4 giây cho đèn cố định, giống CLI gốc `research/run_fixtime.py` và giới hạn của TransSimHub (thời gian xanh phải lớn hơn 3 giây vàng). NFR-12.2 nay chỉ áp dụng cho LLM, Max-Pressure, thủ công; đèn cố định theo NFR-12.3 (4–3 599 giây). Test: TC-SAFE-09 (3 giây bị từ chối, 4 giây được nhận) |
 | 2 | SRS 2.0 ghi "sửa hoặc xóa camera đang được lần chạy dùng → `CAMERA_IN_USE`", nhưng code chỉ chặn xóa và tắt xem trước. Sửa camera giữa lần chạy làm khởi động lại pipeline: mất hình vài giây và ROI bị đổi giữa thí nghiệm. | FR-03.7, `backend/app/api/cameras.py` | **Đã xử lý.** API sửa camera trả 409 `CAMERA_IN_USE` khi lần chạy hoạt động đang dùng camera đó. Test: `test_camera_used_by_the_active_run_cannot_be_changed` |
 | 3 | Sơ đồ use case của SRS 2.0 có ba quan hệ sai ngữ nghĩa ("UC06 «include» UC08", "UC09 «extend» UC08", "Hủy ép pha «extend» UC09") và liên kết UC06 – Dịch vụ LLM không đúng hành vi. | `diagrams/use_case.puml` | **Đã xử lý.** `use_case.puml` thay bằng sơ đồ ở mục 5.2.1; thêm `use_case_run_control.puml` (mục 5.2.2). Chưa dựng thử bằng PlantUML vì máy không có Java |
 | 4 | TC-SAFE-01 ghi là kiểm cả trường hợp "pha ngoài khoảng", nhưng test chỉ giả lập lỗi API; FR-10.2 chưa có test. | test_plan.md mục 3.1 | **Đã xử lý.** Tách thành TC-SAFE-01a (lỗi API) và TC-SAFE-01b (pha ngoài khoảng hoặc không có JSON). Thêm 2 test, mỗi test 2 biến thể |

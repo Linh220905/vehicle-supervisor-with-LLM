@@ -38,7 +38,7 @@ class RunConfig:
     output_dir: str = "results"
     tls_id: str = "J1"
     fixtime_green_seconds: int = 20
-    # Returns the latest CameraObservation dict (README_DOAN.md 5.4) or None.
+    # Returns the latest CameraObservation dict (docs/README_DOAN.md 5.4) or None.
     camera_observation_provider: Callable[[], dict | None] | None = None
     # Called in the simulation thread after every env.step with the TraCI connection,
     # e.g. to take a SUMO-GUI screenshot for a `sumo_screenshot` camera.
@@ -57,7 +57,7 @@ class RunConfig:
             raise ValueError(f"observation_source {self.observation_source!r} requires a camera")
         if self.num_seconds is not None and self.num_seconds <= 0:
             raise ValueError("num_seconds must be positive")
-        # >= 4 s: TransSimHub needs delta_time > yellow_time (3 s); same limit as run_fixtime.py (SRS NFR-12).
+        # >= 4 s: TransSimHub needs delta_time > yellow_time (3 s); same limit as research/run_fixtime.py (SRS NFR-12).
         if not 4 <= self.fixtime_green_seconds < 3600:
             raise ValueError("fixtime_green_seconds must be between 4 and 3599")
 

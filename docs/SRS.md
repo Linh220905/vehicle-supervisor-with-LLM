@@ -2,7 +2,7 @@
 
 **Sản phẩm:** SmartLight Control Center — Phần mềm điều khiển giao thông tích hợp camera và LLM
 **Phiên bản tài liệu:** 2.0 · 22/12/2026 (1.0 · 06/12/2026)
-**Tài liệu liên quan:** [architecture.md](architecture.md) · [test_plan.md](test_plan.md) · [user_manual.md](user_manual.md) · [README_DOAN.md](../README_DOAN.md)
+**Tài liệu liên quan:** [architecture.md](architecture.md) · [test_plan.md](test_plan.md) · [user_manual.md](user_manual.md) · [docs/README_DOAN.md](README_DOAN.md)
 
 **Thay đổi so với bản 1.0:**
 - Thêm vai trò **Supervisor** (giám sát viên). Vai trò này đã có trong code từ 17/12/2026.
@@ -13,7 +13,7 @@
 - Sửa mô tả nguồn quan sát `fused`: hệ thống ưu tiên camera, hướng nào camera không có số liệu thì dùng cảm biến.
 
 **Cập nhật 22/12/2026 (sau rà soát chương [Đặc tả yêu cầu](dac_ta_yeu_cau.md), mục 8.4):**
-- NFR-12 ghi rõ ngoại lệ của đèn cố định: mọi pha xanh ≥ 5 giây, riêng đèn cố định ≥ **4 giây** (giới hạn của TransSimHub: thời gian xanh phải lớn hơn 3 giây vàng; giống CLI gốc `run_fixtime.py`).
+- NFR-12 ghi rõ ngoại lệ của đèn cố định: mọi pha xanh ≥ 5 giây, riêng đèn cố định ≥ **4 giây** (giới hạn của TransSimHub: thời gian xanh phải lớn hơn 3 giây vàng; giống CLI gốc `research/run_fixtime.py`).
 - Không sửa được camera đang được lần chạy hoạt động dùng (`CAMERA_IN_USE`). Trước đây chỉ chặn xóa camera và tắt xem trước.
 - Chế độ `camera`, camera mất tín hiệu: bộ điều khiển LLM và Max-Pressure **luân phiên pha** (mỗi pha xanh 20 giây) thay vì dừng ở pha đầu tiên.
 - Thêm test cho luồng LLM trả pha không hợp lệ: nhắc lại 1 lần rồi dùng Max-Pressure (TC-SAFE-01b).
@@ -239,7 +239,7 @@ Mỗi yêu cầu có chỉ tiêu, cách đo và kết quả đo gần nhất.
 | NFR-03 | Bảo mật | 0 API key dạng rõ trong mã nguồn và trong DB; mật khẩu admin đặt qua biến `ADMIN_PASSWORD` trong `.env` (giá trị mặc định `admin123` chỉ dùng cho demo, phải đổi khi triển khai). API trả tối đa 4 ký tự cuối của key. Mật khẩu băm bcrypt. Token hết hạn sau 720 phút. Đổi vai trò hoặc khóa tài khoản có hiệu lực ở **request kế tiếp** | `test_api_key_encrypted_at_rest`, `test_permissions.py` | Đạt |
 | NFR-04 | Chất lượng mã | Độ phủ test backend ≥ 70% | `pytest --cov` | 91% |
 | NFR-05 | Khả dụng | 100% nhãn giao diện bằng tiếng Việt. Không có thanh cuộn ngang ở độ rộng 1280px và 390px (điện thoại) | E2E Playwright ở 1500px và 390px | Đạt, 0 lỗi console |
-| NFR-06 | Tương thích | CLI gốc `run_*.py` chạy hết kịch bản, không lỗi, kết quả giữ nguyên định dạng | `test_cli_still_runs` | Đạt |
+| NFR-06 | Tương thích | CLI gốc `research/run_*.py` chạy hết kịch bản, không lỗi, kết quả giữ nguyên định dạng | `test_cli_still_runs` | Đạt |
 | NFR-07 | Chịu lỗi | (a) Camera không có khung hình mới quá **3 giây** thì chuyển `offline`, và cảnh báo `CAMERA_OFFLINE` phát ở bước quyết định kế tiếp. Với `fused`, cùng bước đó dùng cảm biến cho mọi hướng. (b) Mỗi lời gọi LLM chờ tối đa **10 giây**. Lỗi hoặc sai định dạng thì nhắc lại tối đa **1 lần**, rồi dùng Max-Pressure **trong cùng bước**. (c) Camera RTSP mất kết nối thì thử lại mỗi **5 giây**. (d) Lỗi camera hoặc LLM làm **0** lần chạy chuyển `failed` | `test_pipeline_runs_and_goes_offline_when_stale`, `test_camera_offline_alert`, `test_fuse_occupancy_offline_camera_uses_all_sumo`, `test_llm_api_error_falls_back_to_mp` | Đạt |
 | NFR-08 | Bảo trì | `contracts/openapi.json` có 0 khác biệt so với code. 100% message WebSocket khớp `ws_messages.schema.json` | `export_openapi --check`, `test_ws.py` | Đạt |
 | NFR-09 | Hiệu năng | Bộ nhận diện YOLO xử lý một khung 1080p trong ≤ **50 ms** trên GPU RTX 5060 Ti (≥ 20 khung/giây) | Đo trên video IMG_9472, ảnh 960px | ~17 ms/khung |

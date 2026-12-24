@@ -107,7 +107,7 @@ def create_app(
         title="SmartLight Control Center API",
         version=__version__,
         lifespan=lifespan,
-        description="Traffic signal control with LLM + camera. Contract: README_DOAN.md section 5.",
+        description="Traffic signal control with LLM + camera. Contract: docs/README_DOAN.md section 5.",
     )
     app.state.ctx = ctx
     install_error_handlers(app)

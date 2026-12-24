@@ -5,22 +5,22 @@
 > **Traffic signal control software with camera and LLM integration.**
 >
 > This file is the single source of truth for the team and for every AI agent working in this repository. Every agent must read it before starting a task.
-> The original README ([README.md](README.md)) describes the LA-Light research core. Do not edit that file.
+> The original README ([README.md](../README.md)) describes the LA-Light research core. Do not edit that file.
 
 **Status (2026-12-06):** the system runs end to end: backend, frontend, camera, LLM, real SUMO, and documentation. Remaining:
 - **T46:** experiments with a real LLM (optional).
 
-Details are in [project_docs/handoff/](project_docs/handoff/).
+Details are in [docs/handoff/](handoff).
 
 ---
 
 ## Code provenance
-This project builds on the open-source research project **LA-Light** ([Traffic-Alpha/LLM-Assisted-Light](https://github.com/Traffic-Alpha/LLM-Assisted-Light)) by WANG Maonan et al., released under the Apache 2.0 license (see [LICENSE](LICENSE)). The original authors' commits are kept in the git history.
+This project builds on the open-source research project **LA-Light** ([Traffic-Alpha/LLM-Assisted-Light](https://github.com/Traffic-Alpha/LLM-Assisted-Light)) by WANG Maonan et al., released under the Apache 2.0 license (see [LICENSE](../LICENSE)). The original authors' commits are kept in the git history.
 
 | Part | Source |
 |---|---|
-| `la_light/` (except `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `run_*.py`, `analyze_tsc_results.py`, [README.md](README.md) | Original LA-Light project, unchanged |
-| `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `project_docs/`, Docker, CI, `README_DOAN*.md` | Developed by the project team |
+| `la_light/` (except `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `research/run_*.py`, `research/analyze_tsc_results.py`, [README.md](../README.md) | Original LA-Light project, unchanged |
+| `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `docs/`, Docker, CI, `README_DOAN*.md` | Developed by the project team |
 
 ---
 
@@ -66,7 +66,7 @@ Fixed-time signals and classic algorithms such as Max-Pressure handle unusual si
 ---
 
 ## 2. Requirements
-Full version (Vietnamese): [project_docs/SRS.md](project_docs/SRS.md).
+Full version (Vietnamese): [docs/SRS.md](SRS.md).
 
 **Actors:**
 - Users: Admin, Operator, Supervisor, Viewer.
@@ -92,7 +92,7 @@ Functional requirements FR-01 to FR-17 and non-functional requirements NFR-01 to
 ---
 
 ## 3. Architecture
-Full version (Vietnamese): [project_docs/architecture.md](project_docs/architecture.md). Diagrams: [project_docs/diagrams/](project_docs/diagrams/).
+Full version (Vietnamese): [docs/architecture.md](architecture.md). Diagrams: [docs/diagrams/](diagrams).
 
 The system has four layers. Each layer calls the one below it.
 
@@ -117,7 +117,7 @@ The system has four layers. Each layer calls the one below it.
 | Deployment | `Dockerfile` (one container serving the API and the built frontend), `docker-compose.yml`, GitHub Actions CI |
 
 ### 3.2 Design decisions
-1. **The core is not modified.** `la_light/service` wraps the loop of `run_llm_tsc.py` and keeps its decision procedure: ask the agent; if the answer has the wrong format, ask once more; if it is still wrong, use Max-Pressure. The `run_*.py` scripts are unchanged.
+1. **The core is not modified.** `la_light/service` wraps the loop of `research/run_llm_tsc.py` and keeps its decision procedure: ask the agent; if the answer has the wrong format, ask once more; if it is still wrong, use Max-Pressure. The `research/run_*.py` scripts are unchanged.
 2. **Mock first.** `MockSession`, `MockDetector` and the simulated camera use junction layouts taken from the real SUMO networks, so frontend and backend work can proceed without SUMO.
 3. **OpenAPI is generated from code.** The chain is `backend/app/schemas.py`, then `contracts/openapi.json`, then `frontend/src/api/schema.d.ts`. CI checks that the three stay in sync. WebSocket messages use a hand-written JSON Schema that tests check against.
 4. **TraCI is only called from the run's own thread.** Control commands go through `SessionControl` (Event and Lock). `sumo_screenshot` cameras capture inside `after_step_hook`.
@@ -134,8 +134,8 @@ The system has four layers. Each layer calls the one below it.
 ```
 LLM-Assisted-Light/
   README.md                        original research README, DO NOT edit
-  README_DOAN.md                   A0, Vietnamese version
-  README_DOAN.en.md                A0, English version (this file)
+  docs/README_DOAN.md                   A0, Vietnamese version
+  docs/README_DOAN.en.md                A0, English version (this file)
   AGENTS.md                       A0
   contracts/                       A0
     openapi.json                   GENERATED: python -m backend.scripts.export_openapi
@@ -171,14 +171,14 @@ LLM-Assisted-Light/
     src/api/                       client.ts, types.ts, schema.d.ts (GENERATED: npm run gen:api)
     src/auth, components, hooks, pages, utils, test
     package.json
-  project_docs/                    A5 (docs/ is ignored by .gitignore, so this folder is used)
+  docs/                    A5 (docs/ is ignored by .gitignore, so this folder is used)
     SRS.md, architecture.md, test_plan.md, user_manual.md
     diagrams/*.puml
     handoff/A0.md ... A5.md        EVERY agent: one file per agent
   scenarios/                       existing, A1 (new event files can be created from the UI)
   Dockerfile, docker-compose.yml, .dockerignore, .env.example, requirements-sim.txt
   pytest.ini, ruff.toml, .github/workflows/ci.yml        A0
-  run_*.py, analyze_tsc_results.py                       existing, DO NOT edit
+  research/run_*.py, research/analyze_tsc_results.py                       existing, DO NOT edit
 ```
 
 ---
@@ -186,8 +186,8 @@ LLM-Assisted-Light/
 ## 5. Contracts
 
 > All agents write code against the contracts. Contract changes go through A0 (section 8.4).
-> - **REST:** the source of truth is `backend/app/schemas.py`; [contracts/openapi.json](contracts/openapi.json) is generated from it.
-> - **WebSocket:** [contracts/ws_messages.schema.json](contracts/ws_messages.schema.json).
+> - **REST:** the source of truth is `backend/app/schemas.py`; [contracts/openapi.json](../contracts/openapi.json) is generated from it.
+> - **WebSocket:** [contracts/ws_messages.schema.json](../contracts/ws_messages.schema.json).
 
 ### 5.1 Conventions
 - `movement_id` has the form `<edge>--<l|s|r>` (left turn, straight, right turn). Examples: `E0--s`, `-E1--l`.
@@ -359,7 +359,7 @@ Tables:
 - `users`, `llm_profiles`, `cameras`, `camera_rois`, `locations`, `runs`, `override_logs`;
 - `run_steps`: state and decision stored as JSON, unique on `(run_id, step)`.
 
-Details: [backend/app/models.py](backend/app/models.py). Diagram: [project_docs/diagrams/erd.puml](project_docs/diagrams/erd.puml).
+Details: [backend/app/models.py](../backend/app/models.py). Diagram: [docs/diagrams/erd.puml](diagrams/erd.puml).
 
 ---
 
@@ -368,18 +368,18 @@ Each role can be an AI agent or a team member. One person can hold several roles
 
 | Agent | Owns | Responsibilities |
 |---|---|---|
-| **A0** Lead / Integrator | `README_DOAN.md`, `README_DOAN.en.md`, `AGENTS.md`, `contracts/`, Docker, `.env.example`, `.github/`, `.gitignore`, `pytest.ini`, `ruff.toml` | Contracts, CI, review and merge, conflict resolution, integration testing |
-| **A1** Core / Simulation | `la_light/**`, `scenarios/**` (not `run_*.py`, `analyze_tsc_results.py`) | Session, controllers, mock, camera input for the LLM. Must not change the behavior of `la_light/env` and `la_light/llm` |
+| **A0** Lead / Integrator | `docs/README_DOAN.md`, `docs/README_DOAN.en.md`, `AGENTS.md`, `contracts/`, Docker, `.env.example`, `.github/`, `.gitignore`, `pytest.ini`, `ruff.toml` | Contracts, CI, review and merge, conflict resolution, integration testing |
+| **A1** Core / Simulation | `la_light/**`, `scenarios/**` (not `research/run_*.py`, `research/analyze_tsc_results.py`) | Session, controllers, mock, camera input for the LLM. Must not change the behavior of `la_light/env` and `la_light/llm` |
 | **A2** Vision | `vision/**` | Frame sources, detector, ROI, pipeline. **T30: plug the team's model into `vision/custom_detector.py`** |
 | **A3** Backend | `backend/**` | API, database, authentication, RunManager, CameraService, reports |
 | **A4** Frontend | `frontend/**` | User interface. REST types must be **generated** from `contracts/openapi.json`, never redefined by hand |
-| **A5** QA / Docs | `project_docs/**` (except other agents' handoff files), e2e | SRS, UML, test plan, user manual; checks that code matches the contracts |
+| **A5** QA / Docs | `docs/**` (except other agents' handoff files), e2e | SRS, UML, test plan, user manual; checks that code matches the contracts |
 
 ### T30 guide (A2): plugging in the vehicle detector
-1. Edit only [vision/custom_detector.py](vision/custom_detector.py):
+1. Edit only [vision/custom_detector.py](../vision/custom_detector.py):
    - In `__init__(model_path, confidence, **options)`, load the model.
    - In `detect(frame)`, return a `list[Detection]` in pixel coordinates.
-   - There is an example in [project_docs/user_manual.md](project_docs/user_manual.md), section 4.
+   - There is an example in [docs/user_manual.md](user_manual.md), section 4.
 2. Put the weights in `models/` (`yolo12m_street_v5.pt` and `traffic_best.pt` ship with the repo; add new `.pt` files to git) and set `VISION_MODEL_PATH` in `.env`. If the model needs its own library (for example `ultralytics`), add it to `backend/requirements.txt` and record it in the A2 handoff file.
 3. Check it:
    - Run `python -m vision.check_detector image.jpg`.
@@ -389,7 +389,7 @@ Each role can be an AI agent or a team member. One person can hold several roles
 ---
 
 ## 7. Task board
-Detailed status is in [project_docs/handoff/](project_docs/handoff/).
+Detailed status is in [docs/handoff/](handoff).
 
 | ID | Owner | Task | Status |
 |---|---|---|---|
@@ -405,7 +405,7 @@ Detailed status is in [project_docs/handoff/](project_docs/handoff/).
 | T15 | A4 | Live monitoring page | Done |
 | T16 | A2 | Simulated camera and detector, LaneCounter | Done |
 | T20 | A1 | `SimulationSession` and controllers | Done |
-| T21 | A1 | Rewrite `run_*.py` on top of the session | Not done: CLI kept unchanged so the research code is untouched (NFR-06) |
+| T21 | A1 | Rewrite `research/run_*.py` on top of the session | Not done: CLI kept unchanged so the research code is untouched (NFR-06) |
 | T22 | A1 | Thread-safe pause, resume, stop, override | Done |
 | T23 | A3 | `SIM_MODE=real`, step persistence, `/steps` | Done |
 | T24 | A3 | LLM configurations (encrypted keys), connection test, scenario and event API | Done |
@@ -432,7 +432,7 @@ Detailed status is in [project_docs/handoff/](project_docs/handoff/).
 
 ### 8.1 Before starting a task
 1. `git pull` on `main`. Re-read the relevant sections of this file and the `contracts/` folder.
-2. Read `project_docs/handoff/*.md` of every agent your task depends on.
+2. Read `docs/handoff/*.md` of every agent your task depends on.
 3. Write in your own handoff file, for example: `In progress: T30`.
 
 ### 8.2 Git
@@ -442,7 +442,7 @@ Detailed status is in [project_docs/handoff/](project_docs/handoff/).
 - Rebase on `main` before opening a PR. **Never** force-push `main`. A0 merges once CI is green.
 
 ### 8.3 Handoff
-Each agent writes **only to its own file**, `project_docs/handoff/<AGENT_ID>.md`, with these sections:
+Each agent writes **only to its own file**, `docs/handoff/<AGENT_ID>.md`, with these sections:
 - `Done`
 - `In progress`
 - `Blocked`
@@ -459,7 +459,7 @@ Each agent writes **only to its own file**, `project_docs/handoff/<AGENT_ID>.md`
 ### 8.5 Mandatory rules
 **Never:**
 - Edit outside the area you own.
-- Edit `README.md`, `run_*.py`, `la_light/env` or `la_light/llm` (unless A0 agrees and the reason is recorded).
+- Edit `README.md`, `research/run_*.py`, `la_light/env` or `la_light/llm` (unless A0 agrees and the reason is recorded).
 - Commit `.env`, `config.yaml`, API keys, model weights outside `models/*.pt` (`*.onnx`, `.pt` over 50 MB), large videos, `results/` or `*.db`.
 - Hand-write REST types in the frontend, or hand-edit `contracts/openapi.json` or `schema.d.ts`.
 - Call SUMO or TraCI outside the run's own thread.
@@ -467,7 +467,7 @@ Each agent writes **only to its own file**, `project_docs/handoff/<AGENT_ID>.md`
 **Always:**
 - Make new features work in mock mode, with tests.
 - When something is ambiguous, choose the simplest option that fits the contract, then record the decision in your handoff file.
-- Write code and identifiers in English. The UI and the documents in `project_docs/` are in Vietnamese.
+- Write code and identifiers in English. The UI and the documents in `docs/` are in Vietnamese.
 
 ---
 
@@ -489,7 +489,7 @@ cd frontend
 npm install
 npm run dev        # or npm run build to refresh frontend/dist
 ```
-Quick demo walkthrough: [project_docs/user_manual.md](project_docs/user_manual.md), section 3.1.
+Quick demo walkthrough: [docs/user_manual.md](user_manual.md), section 3.1.
 
 ### 9.2 Real SUMO
 ```powershell
@@ -510,8 +510,8 @@ INSTALL_SUMO=true SIM_MODE=real docker compose up --build
 
 ### 9.4 Original research CLI (still works as before)
 ```bash
-python run_maxpressure.py --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml --num-seconds 300
-python run_llm_tsc.py    --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml
+python -m research.run_maxpressure --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml --num-seconds 300
+python -m research.run_llm_tsc    --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml
 ```
 
 ---
@@ -527,7 +527,7 @@ cd frontend && npm run lint && npm test && npm run build
 ```
 - **Markers:** `sumo` (needs SUMO), `llm` (needs a real API key), `model` (needs detector weights). CI runs the mock and SUMO tests only.
 - **Contract tests:** every WebSocket message from `SimulationSession`, `MockSession` and the backend is checked against `ws_messages.schema.json`.
-- **Latest results and fixed bugs:** [project_docs/test_plan.md](project_docs/test_plan.md).
+- **Latest results and fixed bugs:** [docs/test_plan.md](test_plan.md).
 
 **Definition of Done, for every task:**
 1. The task goal is met, with tests, and CI is green.
@@ -542,18 +542,18 @@ cd frontend && npm run lint && npm test && npm run build
 
 | Document | File | Status |
 |---|---|---|
-| Software Requirements Specification, detailed use cases | [project_docs/SRS.md](project_docs/SRS.md) | Done |
-| Use case diagram | [diagrams/use_case.puml](project_docs/diagrams/use_case.puml) | Done |
-| Architecture, component diagram | [architecture.md](project_docs/architecture.md), [component.puml](project_docs/diagrams/component.puml) | Done |
-| Class diagram | [class.puml](project_docs/diagrams/class.puml) | Done |
-| Sequence diagrams UC06, UC08, UC09 | [seq_start_run](project_docs/diagrams/seq_start_run.puml), [seq_live_monitor](project_docs/diagrams/seq_live_monitor.puml), [seq_override](project_docs/diagrams/seq_override.puml) | Done |
-| ERD | [erd.puml](project_docs/diagrams/erd.puml) | Done |
-| API design | [contracts/openapi.json](contracts/openapi.json); Swagger UI at http://localhost:8000/docs | Done |
-| Test plan and report | [test_plan.md](project_docs/test_plan.md) | Done |
-| User manual | [user_manual.md](project_docs/user_manual.md) | Done (screenshots pending) |
+| Software Requirements Specification, detailed use cases | [docs/SRS.md](SRS.md) | Done |
+| Use case diagram | [diagrams/use_case.puml](diagrams/use_case.puml) | Done |
+| Architecture, component diagram | [architecture.md](architecture.md), [component.puml](diagrams/component.puml) | Done |
+| Class diagram | [class.puml](diagrams/class.puml) | Done |
+| Sequence diagrams UC06, UC08, UC09 | [seq_start_run](diagrams/seq_start_run.puml), [seq_live_monitor](diagrams/seq_live_monitor.puml), [seq_override](diagrams/seq_override.puml) | Done |
+| ERD | [erd.puml](diagrams/erd.puml) | Done |
+| API design | [contracts/openapi.json](../contracts/openapi.json); Swagger UI at http://localhost:8000/docs | Done |
+| Test plan and report | [test_plan.md](test_plan.md) | Done |
+| User manual | [user_manual.md](user_manual.md) | Done (screenshots pending) |
 | Project plan, task assignment | Sections 6 and 7 of this file, plus the handoff files | Done |
 
-The documents in `project_docs/` are written in Vietnamese. To export the diagrams to PNG, use the PlantUML extension for VS Code, or run `java -jar plantuml.jar -tpng -charset UTF-8 project_docs/diagrams/*.puml`.
+The documents in `docs/` are written in Vietnamese. To export the diagrams to PNG, use the PlantUML extension for VS Code, or run `java -jar plantuml.jar -tpng -charset UTF-8 docs/diagrams/*.puml`.
 
 ---
 

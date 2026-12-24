@@ -5,22 +5,22 @@
 > **Phần mềm điều khiển giao thông tích hợp camera và LLM.**
 >
 > Đây là nguồn sự thật duy nhất cho cả nhóm và các AI agent làm việc trên repo. Mọi agent phải đọc file này trước khi làm một task.
-> README gốc ([README.md](README.md)) mô tả lõi nghiên cứu LA-Light: không sửa file đó.
+> README gốc ([README.md](../README.md)) mô tả lõi nghiên cứu LA-Light: không sửa file đó.
 
 **Trạng thái (06/12/2026):** hệ thống đã chạy được đầy đủ, gồm backend, frontend, camera, LLM, SUMO thật và tài liệu. Còn lại:
 - **T46:** thực nghiệm với LLM thật (tùy chọn).
 
-Chi tiết ở [project_docs/handoff/](project_docs/handoff/).
+Chi tiết ở [docs/handoff/](handoff).
 
 ---
 
 ## Nguồn gốc mã nguồn
-Đồ án xây dựng trên dự án nghiên cứu mã nguồn mở **LA-Light** ([Traffic-Alpha/LLM-Assisted-Light](https://github.com/Traffic-Alpha/LLM-Assisted-Light)) của WANG Maonan và cộng sự, phát hành theo giấy phép Apache 2.0 (xem [LICENSE](LICENSE)). Các commit của tác giả gốc được giữ nguyên trong lịch sử git.
+Đồ án xây dựng trên dự án nghiên cứu mã nguồn mở **LA-Light** ([Traffic-Alpha/LLM-Assisted-Light](https://github.com/Traffic-Alpha/LLM-Assisted-Light)) của WANG Maonan và cộng sự, phát hành theo giấy phép Apache 2.0 (xem [LICENSE](../LICENSE)). Các commit của tác giả gốc được giữ nguyên trong lịch sử git.
 
 | Phần | Nguồn |
 |---|---|
-| `la_light/` (trừ `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `run_*.py`, `analyze_tsc_results.py`, [README.md](README.md) | Dự án gốc LA-Light, giữ nguyên |
-| `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `project_docs/`, Docker, CI, `README_DOAN*.md` | Nhóm đồ án phát triển |
+| `la_light/` (trừ `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `research/run_*.py`, `research/analyze_tsc_results.py`, [README.md](../README.md) | Dự án gốc LA-Light, giữ nguyên |
+| `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `docs/`, Docker, CI, `README_DOAN*.md` | Nhóm đồ án phát triển |
 
 ---
 
@@ -66,7 +66,7 @@ Chi tiết ở [project_docs/handoff/](project_docs/handoff/).
 ---
 
 ## 2. Yêu cầu
-Bản đầy đủ: [project_docs/SRS.md](project_docs/SRS.md).
+Bản đầy đủ: [docs/SRS.md](SRS.md).
 
 **Tác nhân:**
 - Người dùng: Admin, Operator (người vận hành), Supervisor (giám sát viên), Viewer (người xem).
@@ -92,7 +92,7 @@ Yêu cầu chức năng FR-01 đến FR-17 và phi chức năng NFR-01 đến NF
 ---
 
 ## 3. Kiến trúc
-Bản đầy đủ: [project_docs/architecture.md](project_docs/architecture.md). Sơ đồ nằm trong [project_docs/diagrams/](project_docs/diagrams/).
+Bản đầy đủ: [docs/architecture.md](architecture.md). Sơ đồ nằm trong [docs/diagrams/](diagrams).
 
 Hệ thống gồm bốn tầng, gọi theo thứ tự từ trên xuống:
 
@@ -117,7 +117,7 @@ Hệ thống gồm bốn tầng, gọi theo thứ tự từ trên xuống:
 | Triển khai | `Dockerfile` (một container chứa API và frontend đã build), `docker-compose.yml`, CI GitHub Actions |
 
 ### 3.2 Quyết định thiết kế
-1. **Không sửa lõi.** `la_light/service` bọc vòng lặp của `run_llm_tsc.py` và giữ đúng thủ tục ra quyết định: hỏi agent, nếu trả sai định dạng thì nhắc lại một lần, vẫn sai thì dùng Max-Pressure. Các CLI `run_*.py` giữ nguyên.
+1. **Không sửa lõi.** `la_light/service` bọc vòng lặp của `research/run_llm_tsc.py` và giữ đúng thủ tục ra quyết định: hỏi agent, nếu trả sai định dạng thì nhắc lại một lần, vẫn sai thì dùng Max-Pressure. Các CLI `research/run_*.py` giữ nguyên.
 2. **Mock trước.** `MockSession`, `MockDetector` và camera giả lập dùng cấu trúc nút giao lấy từ mạng SUMO thật. Nhờ vậy frontend và backend làm được mà không cần SUMO.
 3. **OpenAPI sinh từ code.** Chuỗi sinh là `backend/app/schemas.py`, ra `contracts/openapi.json`, rồi ra `frontend/src/api/schema.d.ts`. CI kiểm tra ba file không lệch nhau. WebSocket dùng JSON Schema viết tay, có test đối chiếu.
 4. **TraCI chỉ chạy trong luồng của lần chạy.** Lệnh điều khiển đi qua `SessionControl` (Event và Lock). Camera `sumo_screenshot` chụp ảnh trong `after_step_hook`.
@@ -134,8 +134,8 @@ Hệ thống gồm bốn tầng, gọi theo thứ tự từ trên xuống:
 ```
 LLM-Assisted-Light/
   README.md                        README nghiên cứu gốc, KHÔNG sửa
-  README_DOAN.md                   A0, bản tiếng Việt (file này)
-  README_DOAN.en.md                A0, bản tiếng Anh
+  docs/README_DOAN.md                   A0, bản tiếng Việt (file này)
+  docs/README_DOAN.en.md                A0, bản tiếng Anh
   AGENTS.md                       A0
   contracts/                       A0
     openapi.json                   SINH TỪ CODE: python -m backend.scripts.export_openapi
@@ -171,14 +171,14 @@ LLM-Assisted-Light/
     src/api/                       client.ts, types.ts, schema.d.ts (SINH: npm run gen:api)
     src/auth, components, hooks, pages, utils, test
     package.json
-  project_docs/                    A5 (thư mục docs/ bị .gitignore nên dùng thư mục này)
+  docs/                    A5 (thư mục docs/ bị .gitignore nên dùng thư mục này)
     SRS.md, architecture.md, test_plan.md, user_manual.md
     diagrams/*.puml
     handoff/A0.md ... A5.md        MỌI agent: mỗi agent một file
   scenarios/                       có sẵn, A1 (file sự kiện mới có thể tạo từ giao diện)
   Dockerfile, docker-compose.yml, .dockerignore, .env.example, requirements-sim.txt
   pytest.ini, ruff.toml, .github/workflows/ci.yml        A0
-  run_*.py, analyze_tsc_results.py                       có sẵn, KHÔNG sửa
+  research/run_*.py, research/analyze_tsc_results.py                       có sẵn, KHÔNG sửa
 ```
 
 ---
@@ -186,8 +186,8 @@ LLM-Assisted-Light/
 ## 5. Hợp đồng giao tiếp (Contracts)
 
 > Mọi agent viết code đúng theo contract. Muốn đổi contract thì đi qua A0 (mục 8.4).
-> - **REST:** nguồn sự thật là `backend/app/schemas.py`; file [contracts/openapi.json](contracts/openapi.json) được sinh ra từ đó.
-> - **WebSocket:** [contracts/ws_messages.schema.json](contracts/ws_messages.schema.json).
+> - **REST:** nguồn sự thật là `backend/app/schemas.py`; file [contracts/openapi.json](../contracts/openapi.json) được sinh ra từ đó.
+> - **WebSocket:** [contracts/ws_messages.schema.json](../contracts/ws_messages.schema.json).
 
 ### 5.1 Quy ước chung
 - `movement_id` có dạng `<edge>--<l|s|r>` (rẽ trái, đi thẳng, rẽ phải). Ví dụ: `E0--s`, `-E1--l`.
@@ -359,7 +359,7 @@ Gồm các bảng:
 - `users`, `llm_profiles`, `cameras`, `camera_rois`, `locations`, `runs`, `override_logs`;
 - `run_steps`: lưu state và decision dạng JSON, duy nhất theo cặp `(run_id, step)`.
 
-Chi tiết ở [backend/app/models.py](backend/app/models.py), sơ đồ ở [project_docs/diagrams/erd.puml](project_docs/diagrams/erd.puml).
+Chi tiết ở [backend/app/models.py](../backend/app/models.py), sơ đồ ở [docs/diagrams/erd.puml](diagrams/erd.puml).
 
 ---
 
@@ -368,18 +368,18 @@ Mỗi vai trò có thể là một AI agent hoặc một thành viên trong nhó
 
 | Agent | Sở hữu | Trách nhiệm |
 |---|---|---|
-| **A0** Lead / Integrator | `README_DOAN.md`, `README_DOAN.en.md`, `AGENTS.md`, `contracts/`, Docker, `.env.example`, `.github/`, `.gitignore`, `pytest.ini`, `ruff.toml` | Contract, CI, review và merge, xử lý xung đột, kiểm thử tích hợp |
-| **A1** Core / Simulation | `la_light/**`, `scenarios/**` (không sửa `run_*.py`, `analyze_tsc_results.py`) | Session, bộ điều khiển, mock, camera cho LLM. Không đổi hành vi của `la_light/env`, `la_light/llm` |
+| **A0** Lead / Integrator | `docs/README_DOAN.md`, `docs/README_DOAN.en.md`, `AGENTS.md`, `contracts/`, Docker, `.env.example`, `.github/`, `.gitignore`, `pytest.ini`, `ruff.toml` | Contract, CI, review và merge, xử lý xung đột, kiểm thử tích hợp |
+| **A1** Core / Simulation | `la_light/**`, `scenarios/**` (không sửa `research/run_*.py`, `research/analyze_tsc_results.py`) | Session, bộ điều khiển, mock, camera cho LLM. Không đổi hành vi của `la_light/env`, `la_light/llm` |
 | **A2** Vision | `vision/**` | Nguồn hình, bộ nhận diện, ROI, pipeline. **T30: gắn model của nhóm vào `vision/custom_detector.py`** |
 | **A3** Backend | `backend/**` | API, cơ sở dữ liệu, xác thực, RunManager, CameraService, báo cáo |
 | **A4** Frontend | `frontend/**` | Giao diện. Kiểu REST phải **sinh** từ `contracts/openapi.json`, không tự định nghĩa lại |
-| **A5** QA / Docs | `project_docs/**` (trừ handoff của agent khác), e2e | SRS, UML, kế hoạch kiểm thử, hướng dẫn sử dụng; kiểm tra code khớp contract |
+| **A5** QA / Docs | `docs/**` (trừ handoff của agent khác), e2e | SRS, UML, kế hoạch kiểm thử, hướng dẫn sử dụng; kiểm tra code khớp contract |
 
 ### Hướng dẫn riêng cho T30 (A2): gắn model nhận diện xe
-1. Chỉ sửa [vision/custom_detector.py](vision/custom_detector.py):
+1. Chỉ sửa [vision/custom_detector.py](../vision/custom_detector.py):
    - Trong `__init__(model_path, confidence, **options)`, load model.
    - Trong `detect(frame)`, trả về `list[Detection]` với toạ độ pixel.
-   - Có ví dụ ở [project_docs/user_manual.md](project_docs/user_manual.md) mục 4.
+   - Có ví dụ ở [docs/user_manual.md](user_manual.md) mục 4.
 2. Đặt trọng số trong `models/` (hai model `yolo12m_street_v5.pt` và `traffic_best.pt` đã có sẵn trong repo; file `.pt` mới cần thêm vào git) và khai báo `VISION_MODEL_PATH` trong `.env`. Nếu model cần thư viện riêng (ví dụ `ultralytics`), thêm vào `backend/requirements.txt` và ghi lại trong handoff A2.
 3. Kiểm tra:
    - Chạy `python -m vision.check_detector anh.jpg`.
@@ -389,7 +389,7 @@ Mỗi vai trò có thể là một AI agent hoặc một thành viên trong nhó
 ---
 
 ## 7. Bảng task
-Trạng thái chi tiết ở [project_docs/handoff/](project_docs/handoff/).
+Trạng thái chi tiết ở [docs/handoff/](handoff).
 
 | ID | Owner | Task | Trạng thái |
 |---|---|---|---|
@@ -405,7 +405,7 @@ Trạng thái chi tiết ở [project_docs/handoff/](project_docs/handoff/).
 | T15 | A4 | Trang Giám sát trực tiếp | Xong |
 | T16 | A2 | Camera và bộ nhận diện giả lập, LaneCounter | Xong |
 | T20 | A1 | `SimulationSession` và các bộ điều khiển | Xong |
-| T21 | A1 | Viết lại `run_*.py` để dùng session | Không làm: giữ nguyên CLI để không đụng code nghiên cứu (NFR-06) |
+| T21 | A1 | Viết lại `research/run_*.py` để dùng session | Không làm: giữ nguyên CLI để không đụng code nghiên cứu (NFR-06) |
 | T22 | A1 | Tạm dừng, tiếp tục, dừng, ép pha an toàn luồng | Xong |
 | T23 | A3 | `SIM_MODE=real`, lưu từng bước, `/steps` | Xong |
 | T24 | A3 | Cấu hình LLM (mã hóa key), kiểm tra kết nối, API kịch bản và sự kiện | Xong |
@@ -432,7 +432,7 @@ Trạng thái chi tiết ở [project_docs/handoff/](project_docs/handoff/).
 
 ### 8.1 Trước khi bắt đầu một task
 1. `git pull` trên nhánh `main`. Đọc lại các mục liên quan của file này và thư mục `contracts/`.
-2. Đọc `project_docs/handoff/*.md` của các agent mà task của bạn phụ thuộc.
+2. Đọc `docs/handoff/*.md` của các agent mà task của bạn phụ thuộc.
 3. Ghi vào handoff của mình, ví dụ: `In progress: T30`.
 
 ### 8.2 Git
@@ -442,7 +442,7 @@ Trạng thái chi tiết ở [project_docs/handoff/](project_docs/handoff/).
 - Rebase lên `main` trước khi mở PR. **Không** force-push lên `main`. A0 merge khi CI xanh.
 
 ### 8.3 Handoff
-Mỗi agent **chỉ ghi vào file của mình**: `project_docs/handoff/<AGENT_ID>.md`. File gồm các mục:
+Mỗi agent **chỉ ghi vào file của mình**: `docs/handoff/<AGENT_ID>.md`. File gồm các mục:
 - `Done`
 - `In progress`
 - `Blocked`
@@ -459,7 +459,7 @@ Mỗi agent **chỉ ghi vào file của mình**: `project_docs/handoff/<AGENT_ID
 ### 8.5 Quy tắc bắt buộc
 **Không được:**
 - Sửa ngoài vùng sở hữu.
-- Sửa `README.md`, `run_*.py`, `la_light/env`, `la_light/llm` (trừ khi A0 đồng ý và ghi lại lý do).
+- Sửa `README.md`, `research/run_*.py`, `la_light/env`, `la_light/llm` (trừ khi A0 đồng ý và ghi lại lý do).
 - Commit `.env`, `config.yaml`, API key, trọng số model khác ngoài `models/*.pt` (`*.onnx`, file `.pt` > 50 MB), video lớn, `results/`, `*.db`.
 - Viết tay kiểu dữ liệu REST ở frontend, hoặc sửa tay `contracts/openapi.json` và `schema.d.ts`.
 - Gọi SUMO hoặc TraCI ngoài luồng của lần chạy.
@@ -467,7 +467,7 @@ Mỗi agent **chỉ ghi vào file của mình**: `project_docs/handoff/<AGENT_ID
 **Bắt buộc:**
 - Tính năng mới phải chạy được ở chế độ mock và có test.
 - Gặp chỗ mơ hồ thì chọn phương án đơn giản nhất phù hợp contract, rồi ghi quyết định vào handoff.
-- Code và tên định danh viết bằng tiếng Anh. Giao diện và tài liệu trong `project_docs/` viết bằng tiếng Việt.
+- Code và tên định danh viết bằng tiếng Anh. Giao diện và tài liệu trong `docs/` viết bằng tiếng Việt.
 
 ---
 
@@ -489,7 +489,7 @@ cd frontend
 npm install
 npm run dev        # hoặc npm run build để cập nhật frontend/dist
 ```
-Kịch bản demo nhanh: [project_docs/user_manual.md](project_docs/user_manual.md) mục 3.1.
+Kịch bản demo nhanh: [docs/user_manual.md](user_manual.md) mục 3.1.
 
 ### 9.2 SUMO thật
 ```powershell
@@ -510,8 +510,8 @@ INSTALL_SUMO=true SIM_MODE=real docker compose up --build
 
 ### 9.4 CLI nghiên cứu gốc (vẫn chạy như cũ)
 ```bash
-python run_maxpressure.py --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml --num-seconds 300
-python run_llm_tsc.py    --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml
+python -m research.run_maxpressure --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml --num-seconds 300
+python -m research.run_llm_tsc    --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml
 ```
 
 ---
@@ -527,7 +527,7 @@ cd frontend && npm run lint && npm test && npm run build
 ```
 - **Marker:** `sumo` (cần SUMO), `llm` (cần API key thật), `model` (cần trọng số bộ nhận diện). CI chỉ chạy các test mock và SUMO.
 - **Test hợp đồng:** mọi message WebSocket của `SimulationSession`, `MockSession` và backend đều được đối chiếu với `ws_messages.schema.json`.
-- **Kết quả gần nhất và các lỗi đã sửa:** [project_docs/test_plan.md](project_docs/test_plan.md).
+- **Kết quả gần nhất và các lỗi đã sửa:** [docs/test_plan.md](test_plan.md).
 
 **Definition of Done, áp dụng cho mọi task:**
 1. Đạt mục tiêu của task, có test, CI xanh.
@@ -542,18 +542,18 @@ cd frontend && npm run lint && npm test && npm run build
 
 | Tài liệu | File | Trạng thái |
 |---|---|---|
-| Đặc tả yêu cầu (SRS), use case chi tiết | [project_docs/SRS.md](project_docs/SRS.md) | Xong |
-| Sơ đồ use case | [diagrams/use_case.puml](project_docs/diagrams/use_case.puml) | Xong |
-| Kiến trúc, sơ đồ thành phần | [architecture.md](project_docs/architecture.md), [component.puml](project_docs/diagrams/component.puml) | Xong |
-| Sơ đồ lớp | [class.puml](project_docs/diagrams/class.puml) | Xong |
-| Sơ đồ tuần tự UC06, UC08, UC09 | [seq_start_run](project_docs/diagrams/seq_start_run.puml), [seq_live_monitor](project_docs/diagrams/seq_live_monitor.puml), [seq_override](project_docs/diagrams/seq_override.puml) | Xong |
-| ERD | [erd.puml](project_docs/diagrams/erd.puml) | Xong |
-| Thiết kế API | [contracts/openapi.json](contracts/openapi.json); Swagger UI ở http://localhost:8000/docs | Xong |
-| Kế hoạch và báo cáo kiểm thử | [test_plan.md](project_docs/test_plan.md) | Xong |
-| Hướng dẫn sử dụng | [user_manual.md](project_docs/user_manual.md) | Xong (còn thiếu ảnh chụp màn hình) |
+| Đặc tả yêu cầu (SRS), use case chi tiết | [docs/SRS.md](SRS.md) | Xong |
+| Sơ đồ use case | [diagrams/use_case.puml](diagrams/use_case.puml) | Xong |
+| Kiến trúc, sơ đồ thành phần | [architecture.md](architecture.md), [component.puml](diagrams/component.puml) | Xong |
+| Sơ đồ lớp | [class.puml](diagrams/class.puml) | Xong |
+| Sơ đồ tuần tự UC06, UC08, UC09 | [seq_start_run](diagrams/seq_start_run.puml), [seq_live_monitor](diagrams/seq_live_monitor.puml), [seq_override](diagrams/seq_override.puml) | Xong |
+| ERD | [erd.puml](diagrams/erd.puml) | Xong |
+| Thiết kế API | [contracts/openapi.json](../contracts/openapi.json); Swagger UI ở http://localhost:8000/docs | Xong |
+| Kế hoạch và báo cáo kiểm thử | [test_plan.md](test_plan.md) | Xong |
+| Hướng dẫn sử dụng | [user_manual.md](user_manual.md) | Xong (còn thiếu ảnh chụp màn hình) |
 | Kế hoạch dự án, phân công | Mục 6 và 7 của file này, cùng các file handoff | Xong |
 
-Xuất sơ đồ sang PNG: dùng extension PlantUML của VS Code, hoặc chạy `java -jar plantuml.jar -tpng -charset UTF-8 project_docs/diagrams/*.puml`.
+Xuất sơ đồ sang PNG: dùng extension PlantUML của VS Code, hoặc chạy `java -jar plantuml.jar -tpng -charset UTF-8 docs/diagrams/*.puml`.
 
 ---
 

@@ -1,7 +1,7 @@
 """Signal controllers used by SimulationSession.
 
 Each controller picks the next green phase for one decision step. The LLM controller
-follows the same decision procedure as run_llm_tsc.py (agent, reformat retry, MP fallback).
+follows the same decision procedure as research/run_llm_tsc.py (agent, reformat retry, MP fallback).
 """
 
 from __future__ import annotations

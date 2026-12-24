@@ -34,7 +34,7 @@ Five-stage hybrid decision-making for human-AI collaborative traffic control:
 5. **Execution Feedback**: Implements decisions with explainable justifications
 
 <div align=center>
-  <img width="90%" src="./assets/framework.png" />
+  <img width="90%" src="docs/assets/framework.png" />
 </div>
 
 ## 🌐 Complex Urban Scenarios
@@ -46,8 +46,8 @@ LA-Light is built for **dynamic special events** in urban traffic:
 - **`SENSOR_FAILURES`** — occupancy readings are masked
 
 <div align="center">
-  <img width="45%" src="./assets/roadblock.png" />
-  <img width="45%" src="./assets/special_vehicle.png" />
+  <img width="45%" src="docs/assets/roadblock.png" />
+  <img width="45%" src="docs/assets/special_vehicle.png" />
 </div>
 <p align="center">
   <strong>Left — Road blockage (<code>ACCIDENTS</code>)</strong> &nbsp;·&nbsp; <strong>Right — Special vehicle (<code>SPECIAL_VEHICLES</code>)</strong>
@@ -75,17 +75,17 @@ pip install openai httpx pyyaml loguru
 Copy and edit the local configuration file:
 
 ```bash
-cp config.yaml.example config.yaml
+cp research/config.yaml.example config.yaml
 ```
 
-Set the API key, model, and endpoint in `config.yaml`, or select another model configuration with `--config <model.yaml>`. A DeepSeek non-thinking example is provided in `deepseek_config.yaml.example`.
+Set the API key, model, and endpoint in `config.yaml`, or select another model configuration with `--config <model.yaml>`. A DeepSeek non-thinking example is provided in `research/deepseek_config.yaml.example`.
 
 ### 🤖 LLM-Assisted Traffic Signal Control
 
 Run the LLM-based traffic signal controller:
 
 ```bash
-python run_llm_tsc.py \
+python -m research.run_llm_tsc \
   --scenario 4way \
   --event-config scenarios/4way/events/special_vehicles_accident.yaml \
   --decision-log /tmp/llm_decision.jsonl \
@@ -99,7 +99,7 @@ The agent receives intersection context, live observations, and MP expert advice
 Run the max-pressure baseline on the same scenario and event configuration:
 
 ```bash
-python run_maxpressure.py \
+python -m research.run_maxpressure \
   --scenario 4way \
   --event-config scenarios/4way/events/special_vehicles_accident.yaml \
   --decision-log /tmp/maxpressure_decision.jsonl
@@ -114,7 +114,7 @@ Both road networks provide special vehicles, special vehicles with accidents, an
 Compare tripinfo results, including both regular traffic and special-vehicle efficiency:
 
 ```bash
-python analyze_tsc_results.py \
+python -m research.analyze_tsc_results \
   llm:4way_llm_tsc.tripinfo.xml \
   maxpressure:4way_maxpressure.tripinfo.xml \
   --event-config scenarios/4way/events/special_vehicles_accident.yaml \

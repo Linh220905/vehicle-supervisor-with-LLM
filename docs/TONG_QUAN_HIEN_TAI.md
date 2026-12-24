@@ -8,8 +8,8 @@
 
 ## 1. Nguồn gốc mã nguồn & phạm vi dự án
 - Xây dựng trên lõi nghiên cứu mã nguồn mở **LA-Light** (`Traffic-Alpha/LLM-Assisted-Light`, giấy phép **Apache 2.0**).
-- Các file gốc được giữ nguyên không sửa hành vi: `README.md`, `run_*.py`, `analyze_tsc_results.py`, `la_light/env/`, `la_light/llm/`, `scenarios/`.
-- Phần nhóm phát triển mới: `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `project_docs/`, CI/Docker.
+- Các file gốc được giữ nguyên không sửa hành vi: `README.md`, `research/run_*.py`, `research/analyze_tsc_results.py`, `la_light/env/`, `la_light/llm/`, `scenarios/`.
+- Phần nhóm phát triển mới: `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `docs/`, CI/Docker.
 
 ---
 

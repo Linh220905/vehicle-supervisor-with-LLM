@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "SmartLight Control Center API",
-    "description": "Traffic signal control with LLM + camera. Contract: README_DOAN.md section 5.",
+    "description": "Traffic signal control with LLM + camera. Contract: docs/README_DOAN.md section 5.",
     "version": "1.0.0"
   },
   "paths": {

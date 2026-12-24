@@ -8,7 +8,7 @@
 | **Thư mục** | `P:\CNMPP\LLM-Assisted-Light` |
 | **Nền tảng mã nguồn** | LA-Light (Traffic-Alpha/LLM-Assisted-Light), giấy phép Apache 2.0 |
 | **Ngày lập báo cáo** | 17/12/2026 |
-| **Tài liệu gốc dùng để lập báo cáo** | `README_DOAN.md`, `AGENTS.md`, `project_docs/SRS.md`, `project_docs/architecture.md`, `project_docs/test_plan.md`, `project_docs/user_manual.md`, `project_docs/handoff/A0–A5.md`, mã nguồn trong `backend/`, `frontend/`, `vision/`, `la_light/service/` |
+| **Tài liệu gốc dùng để lập báo cáo** | `docs/README_DOAN.md`, `AGENTS.md`, `docs/SRS.md`, `docs/architecture.md`, `docs/test_plan.md`, `docs/user_manual.md`, `docs/handoff/A0–A5.md`, mã nguồn trong `backend/`, `frontend/`, `vision/`, `la_light/service/` |
 
 > **Cách đọc báo cáo.** Mọi con số trong báo cáo được đếm trực tiếp từ mã nguồn hoặc lấy từ tài liệu kiểm thử của nhóm. Chỗ nào chưa kiểm chứng được thì ghi rõ là *chưa kiểm chứng*. Báo cáo cũng tách rõ phần chạy **thật** (SUMO, LLM thật, model thật) và phần **giả lập** (chế độ mock).
 
@@ -37,7 +37,7 @@
 
 ### 1.2 Mục tiêu
 
-Xây dựng **SmartLight Control Center**, một ứng dụng web cho trung tâm điều hành giao thông, có các chức năng sau (`README_DOAN.md` mục 1.2):
+Xây dựng **SmartLight Control Center**, một ứng dụng web cho trung tâm điều hành giao thông, có các chức năng sau (`docs/README_DOAN.md` mục 1.2):
 
 - **Giám sát trực tiếp** một nút giao: trạng thái đèn, mật độ từng hướng, xe ưu tiên, sự cố, hình camera có khung nhận diện xe.
 - **Điều khiển bằng LLM** có giải thích cho từng quyết định. Khi LLM lỗi thì tự chuyển sang Max-Pressure. Người vận hành có thể **ép pha** khi cần.
@@ -63,8 +63,8 @@ Xây dựng **SmartLight Control Center**, một ứng dụng web cho trung tâm
 
 | Phần | Nguồn |
 |---|---|
-| `la_light/` (trừ `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `run_*.py`, `analyze_tsc_results.py`, `README.md` | Dự án gốc LA-Light, **giữ nguyên, không sửa** |
-| `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `project_docs/`, `Dockerfile`, `docker-compose.yml`, `.github/`, `README_DOAN*.md`, `AGENTS.md` | Nhóm đồ án phát triển |
+| `la_light/` (trừ `la_light/service/`), `scenarios/`, `assets/`, `docs/`, `research/run_*.py`, `research/analyze_tsc_results.py`, `README.md` | Dự án gốc LA-Light, **giữ nguyên, không sửa** |
+| `la_light/service/`, `vision/`, `backend/`, `frontend/`, `contracts/`, `docs/`, `Dockerfile`, `docker-compose.yml`, `.github/`, `README_DOAN*.md`, `AGENTS.md` | Nhóm đồ án phát triển |
 
 Thống kê lịch sử git (`git log`): 75 commit. Trong đó 67 commit của tác giả gốc (`wmn7`: 44, `WANG Maonan`: 23) và 8 commit của nhóm (`cong binh`: 4, `Nguyen Cong Binh`: 4), từ 06/12/2026 đến 15/12/2026.
 
@@ -74,7 +74,7 @@ Quy mô phần nhóm viết (đếm bằng `wc -l` trên file đang có trong re
 
 ## 2. Yêu cầu
 
-Bản đầy đủ nằm ở `project_docs/SRS.md`. Mục này tóm tắt các ý chính.
+Bản đầy đủ nằm ở `docs/SRS.md`. Mục này tóm tắt các ý chính.
 
 ### 2.1 Tác nhân và vai trò
 
@@ -107,7 +107,7 @@ Vai trò `supervisor` được thêm ngày 17/12/2026 (`backend/app/deps.py: con
 | UC11 | So sánh lần chạy, xuất CSV/JSON | Viewer |
 | UC12 | Quản lý địa điểm trên bản đồ | Admin |
 
-Vai trò cao hơn kế thừa quyền của vai trò thấp hơn: Admin → Operator → Supervisor → Viewer. Sơ đồ use case: `project_docs/diagrams/use_case.puml`. Đặc tả chi tiết UC02, UC04, UC06, UC07, UC08, UC09 (luồng chính, luồng ngoại lệ, mã lỗi) nằm ở `project_docs/SRS.md` mục 3.
+Vai trò cao hơn kế thừa quyền của vai trò thấp hơn: Admin → Operator → Supervisor → Viewer. Sơ đồ use case: `docs/diagrams/use_case.puml`. Đặc tả chi tiết UC02, UC04, UC06, UC07, UC08, UC09 (luồng chính, luồng ngoại lệ, mã lỗi) nằm ở `docs/SRS.md` mục 3.
 
 UC12 **Bản đồ giao thông** (task T47): quản lý địa điểm (`/api/locations`), trang Bản đồ dùng Leaflet + OpenStreetMap, tạo lần chạy từ một địa điểm.
 
@@ -155,7 +155,7 @@ Mỗi yêu cầu có chỉ tiêu đo được, cách đo và kết quả đo g�
 | NFR-03 | Bảo mật | 0 API key dạng rõ trong mã nguồn và trong DB; mật khẩu admin đặt qua biến `ADMIN_PASSWORD` trong `.env` (giá trị mặc định `admin123` chỉ dùng cho demo, phải đổi khi triển khai). API trả tối đa 4 ký tự cuối của key. Mật khẩu băm bcrypt. Token hết hạn sau 720 phút. Đổi vai trò hoặc khóa tài khoản có hiệu lực ở **request kế tiếp** | `test_api_key_encrypted_at_rest`, `test_permissions.py` | Đạt |
 | NFR-04 | Chất lượng mã | Độ phủ test backend ≥ 70% | `pytest --cov` | 91% |
 | NFR-05 | Khả dụng | 100% nhãn giao diện bằng tiếng Việt. Không có thanh cuộn ngang ở độ rộng 1280px và 390px (điện thoại) | E2E Playwright ở 1500px và 390px | Đạt, 0 lỗi console |
-| NFR-06 | Tương thích | CLI gốc `run_*.py` chạy hết kịch bản, không lỗi, kết quả giữ nguyên định dạng | `test_cli_still_runs` | Đạt |
+| NFR-06 | Tương thích | CLI gốc `research/run_*.py` chạy hết kịch bản, không lỗi, kết quả giữ nguyên định dạng | `test_cli_still_runs` | Đạt |
 | NFR-07 | Chịu lỗi | (a) Camera không có khung hình mới quá **3 giây** thì chuyển `offline`, và cảnh báo `CAMERA_OFFLINE` phát ở bước quyết định kế tiếp. Với `fused`, cùng bước đó dùng cảm biến cho mọi hướng. (b) Mỗi lời gọi LLM chờ tối đa **10 giây**. Lỗi hoặc sai định dạng thì nhắc lại tối đa **1 lần**, rồi dùng Max-Pressure **trong cùng bước**. (c) Camera RTSP mất kết nối thì thử lại mỗi **5 giây**. (d) Lỗi camera hoặc LLM làm **0** lần chạy chuyển `failed` | `test_pipeline_runs_and_goes_offline_when_stale`, `test_camera_offline_alert`, `test_fuse_occupancy_offline_camera_uses_all_sumo`, `test_llm_api_error_falls_back_to_mp` | Đạt |
 | NFR-08 | Bảo trì | `contracts/openapi.json` có 0 khác biệt so với code. 100% message WebSocket khớp `ws_messages.schema.json` | `export_openapi --check`, `test_ws.py` | Đạt |
 | NFR-09 | Hiệu năng | Bộ nhận diện YOLO xử lý một khung 1080p trong ≤ **50 ms** trên GPU RTX 5060 Ti (≥ 20 khung/giây) | Đo trên video IMG_9472, ảnh 960px | ~17 ms/khung |
@@ -180,7 +180,7 @@ Phần mềm không điều khiển tủ đèn thật nên không có chế đ�
 
 ## 3. Kiến trúc
 
-Tài liệu gốc: `project_docs/architecture.md`; sơ đồ PlantUML trong `project_docs/diagrams/`: use case (`use_case.puml`), thành phần (`component.puml`), lớp (`class.puml`), ERD (`erd.puml`), tuần tự (`seq_start_run.puml`, `seq_live_monitor.puml`, `seq_override.puml`), activity (`activity_decision_step.puml`, `activity_start_run.puml`), trạng thái (`state_run.puml`, `state_signal_camera.puml`).
+Tài liệu gốc: `docs/architecture.md`; sơ đồ PlantUML trong `docs/diagrams/`: use case (`use_case.puml`), thành phần (`component.puml`), lớp (`class.puml`), ERD (`erd.puml`), tuần tự (`seq_start_run.puml`, `seq_live_monitor.puml`, `seq_override.puml`), activity (`activity_decision_step.puml`, `activity_start_run.puml`), trạng thái (`state_run.puml`, `state_signal_camera.puml`).
 
 ### 3.1 Các tầng và thành phần
 
@@ -558,7 +558,7 @@ Mọi message do `SimulationSession`, `MockSession` và backend phát ra đều 
                          "line_count": 120, "line_classes": {"motorcycle": 100, "car": 20}, "flow_per_min": 14.0}}}
 ```
 
-`status` là `ok`, `degraded` (FPS dưới 50% `target_fps`) hoặc `offline` (quá `stale_seconds` = 3 s không có khung mới; khi đó `movements = {}`). Ba trường `line_count`, `line_classes`, `flow_per_min` là trường tùy chọn mới (T36); A2 đã ghi yêu cầu `@A0` bổ sung chúng vào schema và `README_DOAN.md` mục 5.4.
+`status` là `ok`, `degraded` (FPS dưới 50% `target_fps`) hoặc `offline` (quá `stale_seconds` = 3 s không có khung mới; khi đó `movements = {}`). Ba trường `line_count`, `line_classes`, `flow_per_min` là trường tùy chọn mới (T36); A2 đã ghi yêu cầu `@A0` bổ sung chúng vào schema và `docs/README_DOAN.md` mục 5.4.
 
 ### 4.4 Pipeline camera (`vision/`)
 
@@ -607,7 +607,7 @@ Nguồn: `la_light/service/controllers.py`.
 | `LLMController` | Agent ReAct `SimplifiedReActAgent` của lõi, với `TSCToolsAdapter` (nguồn `detector`) hoặc `CameraAwareToolsAdapter` (nguồn `camera`/`fused`) | `llm` hoặc `traditional_fallback` |
 | Ép pha (mọi bộ điều khiển) | `SessionControl.take_override()` trả pha của operator trong N bước | `manual_override` |
 
-Thủ tục quyết định của `LLMController.decide()` sao chép đúng `run_llm_tsc.py` của lõi:
+Thủ tục quyết định của `LLMController.decide()` sao chép đúng `research/run_llm_tsc.py` của lõi:
 
 1. `begin_decision()` tạo snapshot (độ chiếm dụng, xe ưu tiên, tai nạn, trạng thái cảm biến, `expert_advice` của Max-Pressure, và `camera` nếu có).
 2. Agent gọi LLM; LLM có thể gọi tool (tối đa `max_tool_rounds` vòng, mặc định 2) rồi trả JSON `{decision, explanation}`.
@@ -847,7 +847,7 @@ flowchart LR
 
 ### 6.2 Cài đặt máy chủ trên Windows
 
-Các lệnh dưới đây chạy trong PowerShell, tại thư mục gốc repo (`README_DOAN.md` mục 9, đã kiểm chứng trên Windows 11, Python 3.11, Node 20):
+Các lệnh dưới đây chạy trong PowerShell, tại thư mục gốc repo (`docs/README_DOAN.md` mục 9, đã kiểm chứng trên Windows 11, Python 3.11, Node 20):
 
 ```powershell
 git clone https://github.com/binhhu1602/vehicle-supervisor-with-LLM-.git LLM-Assisted-Light
@@ -956,7 +956,7 @@ Bảng trên đếm số **hàm** test. Số **ca** thực tế lớn hơn vì c
 
 ### 7.3 Ca kiểm thử theo yêu cầu
 
-Bảng đầy đủ ở `project_docs/test_plan.md` mục 3. Một số ca tiêu biểu:
+Bảng đầy đủ ở `docs/test_plan.md` mục 3. Một số ca tiêu biểu:
 
 | Yêu cầu | Ca kiểm thử | Kỳ vọng |
 |---|---|---|
@@ -965,9 +965,9 @@ Bảng đầy đủ ở `project_docs/test_plan.md` mục 3. Một số ca tiêu
 | FR-07 | `test_ws.py` (3 ca) | Message khớp schema; client vào muộn nhận snapshot; token sai → 4401 |
 | FR-09 | `test_runs.py::test_pause_resume_override_stop`, `test_override_applies_to_decisions` | Đúng N bước `manual_override`; nhật ký có 2 dòng |
 | FR-10 | `test_session.py::test_llm_api_error_falls_back_to_mp` | Mọi bước `traditional_fallback` = pha MP; có `LLM_FALLBACK` |
-| NFR-06 | `test_session_sumo.py::test_cli_still_runs` | `run_fixtime.py` vẫn chạy |
+| NFR-06 | `test_session_sumo.py::test_cli_still_runs` | `research/run_fixtime.py` vẫn chạy |
 
-### 7.4 Kết quả chính thức gần nhất trong `project_docs/test_plan.md` (06/12/2026)
+### 7.4 Kết quả chính thức gần nhất trong `docs/test_plan.md` (06/12/2026)
 
 | Bộ | Kết quả |
 |---|---|
@@ -1041,16 +1041,16 @@ Các nội dung được kiểm:
 
 ### 8.1 Vai trò các agent
 
-Dự án tổ chức theo mô hình "đa agent": mỗi vai trò có thể là một AI agent hoặc một thành viên, một người có thể giữ nhiều vai. `README_DOAN.md` là nguồn sự thật duy nhất; `AGENTS.md` yêu cầu mọi agent đọc nó trước khi làm việc.
+Dự án tổ chức theo mô hình "đa agent": mỗi vai trò có thể là một AI agent hoặc một thành viên, một người có thể giữ nhiều vai. `docs/README_DOAN.md` là nguồn sự thật duy nhất; `AGENTS.md` yêu cầu mọi agent đọc nó trước khi làm việc.
 
 | Agent | Sở hữu | Trách nhiệm |
 |---|---|---|
 | **A0** Lead / Integrator | `README_DOAN*.md`, `AGENTS.md`, `contracts/`, Docker, `.env.example`, `.github/`, `.gitignore`, `pytest.ini`, `ruff.toml` | Contract, CI, review và merge, xử lý xung đột, kiểm thử tích hợp |
-| **A1** Core / Simulation | `la_light/**`, `scenarios/**` (không sửa `run_*.py`, `analyze_tsc_results.py`) | Session, bộ điều khiển, mock, camera cho LLM; không đổi hành vi `la_light/env`, `la_light/llm` |
+| **A1** Core / Simulation | `la_light/**`, `scenarios/**` (không sửa `research/run_*.py`, `research/analyze_tsc_results.py`) | Session, bộ điều khiển, mock, camera cho LLM; không đổi hành vi `la_light/env`, `la_light/llm` |
 | **A2** Vision | `vision/**` | Nguồn hình, bộ nhận diện, ROI, pipeline, gắn model của nhóm (T30) |
 | **A3** Backend | `backend/**` | API, DB, xác thực, `RunManager`, `CameraService`, báo cáo |
 | **A4** Frontend | `frontend/**` | Giao diện; kiểu REST **sinh** từ OpenAPI |
-| **A5** QA / Docs | `project_docs/**` (trừ handoff của agent khác), e2e | SRS, UML, kế hoạch kiểm thử, hướng dẫn sử dụng |
+| **A5** QA / Docs | `docs/**` (trừ handoff của agent khác), e2e | SRS, UML, kế hoạch kiểm thử, hướng dẫn sử dụng |
 
 ### 8.2 Bảng task
 
@@ -1062,11 +1062,11 @@ Dự án tổ chức theo mô hình "đa agent": mỗi vai trò có thể là m�
 | T11–T13, T23, T24 | A3 | FastAPI + DB; JWT 3 vai trò; `RunManager`, `/runs`, WebSocket; `SIM_MODE=real`; cấu hình LLM và API kịch bản | Xong |
 | T14, T15, T25, T26 | A4 | Khung frontend; trang Giám sát; Lần chạy, Chi tiết, LLM, Người dùng, Kịch bản; ép pha và cảnh báo | Xong |
 | T16, T31, T32 | A2 | Camera giả lập + `LaneCounter`; nguồn video/RTSP/SUMO; `occupancy_est` | Xong |
-| T21 | A1 | Viết lại `run_*.py` dùng session | **Không làm**, để giữ nguyên CLI nghiên cứu (NFR-06) |
+| T21 | A1 | Viết lại `research/run_*.py` dùng session | **Không làm**, để giữ nguyên CLI nghiên cứu (NFR-06) |
 | T30 | A2 (nhóm) | Gắn model nhận diện đã train vào `vision/custom_detector.py` | Xong (08/12; model V5 ngày 12/12) |
 | T33 | A1 | Đưa camera vào LLM (`camera`, `fused`, tool mới) | Xong |
 | T34, T35 | A3, A4 | `/cameras`, ROI, xem trước, MJPEG; trang Camera vẽ ROI | Xong |
-| T36 | A2 | Đếm qua vạch, chống rung, model V5 (commit `91e1343`) | Xong (chưa có trong bảng task của `README_DOAN.md`) |
+| T36 | A2 | Đếm qua vạch, chống rung, model V5 (commit `91e1343`) | Xong (chưa có trong bảng task của `docs/README_DOAN.md`) |
 | T40, T41 | A3, A4 | So sánh, xuất CSV/JSON; trang So sánh | Xong |
 | T42 | A5 | UML (lớp, tuần tự, ERD, thành phần) | Xong (file `.puml`; còn xuất PNG) |
 | T43, T44 | A5 | Kế hoạch kiểm thử; hướng dẫn sử dụng | Xong (còn chèn ảnh chụp màn hình) |
@@ -1079,10 +1079,10 @@ Dự án tổ chức theo mô hình "đa agent": mỗi vai trò có thể là m�
 
 ### 8.3 Quy trình làm việc
 
-1. **Trước task:** `git pull` nhánh `main`; đọc các mục liên quan của `README_DOAN.md`, `contracts/` và handoff của các agent mình phụ thuộc; ghi `In progress: Txx` vào handoff của mình.
+1. **Trước task:** `git pull` nhánh `main`; đọc các mục liên quan của `docs/README_DOAN.md`, `contracts/` và handoff của các agent mình phụ thuộc; ghi `In progress: Txx` vào handoff của mình.
 2. **Git:** mỗi task một nhánh `agent/<AGENT_ID>/<TASK_ID>-<slug>`; commit dạng `[T30] Plug trained detector into CustomDetector`; PR nhỏ, mỗi PR một task; rebase lên `main` trước khi mở PR; **không force-push lên `main`**; A0 merge khi CI xanh.
-3. **Handoff:** mỗi agent chỉ ghi vào `project_docs/handoff/<AGENT_ID>.md`, gồm các mục `Done`, `In progress`, `Blocked`, `Requests to others`, `Notes for consumers`.
-4. **Quy tắc bắt buộc:** chỉ sửa trong vùng sở hữu; không sửa `README.md`, `run_*.py`, `la_light/env`, `la_light/llm`, `contracts/openapi.json`, `schema.d.ts` bằng tay; không commit `.env`, API key, DB, video lớn; tính năng mới phải chạy được ở mock và có test.
+3. **Handoff:** mỗi agent chỉ ghi vào `docs/handoff/<AGENT_ID>.md`, gồm các mục `Done`, `In progress`, `Blocked`, `Requests to others`, `Notes for consumers`.
+4. **Quy tắc bắt buộc:** chỉ sửa trong vùng sở hữu; không sửa `README.md`, `research/run_*.py`, `la_light/env`, `la_light/llm`, `contracts/openapi.json`, `schema.d.ts` bằng tay; không commit `.env`, API key, DB, video lớn; tính năng mới phải chạy được ở mock và có test.
 5. **Definition of Done:** đạt mục tiêu và có test, CI xanh; chạy được ở mock; khớp contract; không có bí mật hay file lớn trong commit; đã cập nhật handoff.
 
 ### 8.4 Quy trình thay đổi contract
@@ -1090,7 +1090,7 @@ Dự án tổ chức theo mô hình "đa agent": mỗi vai trò có thể là m�
 1. Agent ghi yêu cầu vào handoff, gửi `@A0`, kèm lý do và đề xuất cụ thể.
 2. A0 sửa trong **một PR riêng**:
    - REST: sửa `backend/app/schemas.py` → `python -m backend.scripts.export_openapi` → `cd frontend && npm run gen:api`.
-   - WebSocket: sửa `contracts/ws_messages.schema.json`, `frontend/src/api/types.ts` và `README_DOAN.md` mục 5.
+   - WebSocket: sửa `contracts/ws_messages.schema.json`, `frontend/src/api/types.ts` và `docs/README_DOAN.md` mục 5.
 3. Ưu tiên **thêm trường tùy chọn**; không đổi tên hay xóa trường đang dùng.
 
 Ví dụ đã áp dụng: endpoint tải video lên (17/12) đi qua bước 2, gồm xuất lại `openapi.json` và sinh lại `schema.d.ts`, với thay đổi chỉ thêm. Ví dụ đang chờ: A2 yêu cầu thêm `line_count`, `line_classes`, `flow_per_min` vào schema WebSocket.
@@ -1124,13 +1124,13 @@ Phần này ghi trung thực để giảng viên đánh giá:
 
 1. **LLM trong mock là giả lập.** Ở `SIM_MODE=mock`, quyết định "LLM" là luật (`mock_session.py`); số xe từ camera chỉ đến LLM thật ở `SIM_MODE=real` có cấu hình LLM. Chưa có kết quả thực nghiệm LLM thật (T46).
 2. **Chỉ số ở mock là số giả** (`"mock": true`), không dùng để so sánh hiệu quả các bộ điều khiển.
-3. **Camera ngoài đời và nút giao SUMO là hai thế giới khác nhau.** Xe trong video IMG_9472 không phải xe trong mạng SUMO `4way`. Ở chế độ `camera`, LLM và Max-Pressure quyết định dựa trên mật độ của video nhưng đèn được áp lên SUMO. Vì vậy chế độ này chỉ minh họa pipeline; khi demo nên dùng `fused` (`README_DOAN.md` mục 12). Hệ thống không điều khiển đèn thật.
+3. **Camera ngoài đời và nút giao SUMO là hai thế giới khác nhau.** Xe trong video IMG_9472 không phải xe trong mạng SUMO `4way`. Ở chế độ `camera`, LLM và Max-Pressure quyết định dựa trên mật độ của video nhưng đèn được áp lên SUMO. Vì vậy chế độ này chỉ minh họa pipeline; khi demo nên dùng `fused` (`docs/README_DOAN.md` mục 12). Hệ thống không điều khiển đèn thật.
 4. **Hiệu năng trên CPU thấp** (khoảng 1–1,5 fps), không đủ cho đếm qua vạch (cần ≥ 10 fps). Muốn chạy thực tế cần GPU NVIDIA với PyTorch CUDA 12.8+. Script `vision/setup_gpu.ps1` chưa được chạy trên RTX 5060 Ti.
 5. **Camera cầm tay cần chống rung và ROI vẽ trên ảnh tham chiếu.** ROI phải chỉ phủ làn xe chạy, nếu không xe đỗ ở lề sẽ bị đếm (trường hợp SUV trắng). Không lọc xe đứng yên, có chủ ý.
 6. **Model:** lỗi chính là nhầm loại xe lớn (truck → car/bus); số lượng và độ chiếm dụng thì tin được hơn. Model phổ thông không nhận ra xe ưu tiên tin cậy, nên xe ưu tiên lấy từ mô phỏng (giả định có V2X).
 7. **Triển khai:** chỉ HTTP, token trong URL và `localStorage`, chưa có rate limit đăng nhập; mật khẩu camera lưu dạng rõ trong DB (đã được che khi trả cho người không phải admin) (mục 5.6). Docker chưa build thử, image chưa hỗ trợ GPU.
 8. **Một lần chạy tại một thời điểm**, một nút giao mỗi lần chạy (giới hạn của TraCI và phạm vi đồ án).
-9. **Tài liệu chưa đồng bộ:** `test_plan.md` vẫn ghi kết quả 06/12 (63 ca); bảng task trong `README_DOAN.md` chưa có T36 và các việc ngày 17/12; schema WebSocket chưa có 3 trường đếm vạch; `.env.example` chưa có `VIDEOS_DIR`, `MAX_UPLOAD_MB`; `user_manual.md` chưa có ảnh chụp màn hình và chưa hướng dẫn tải video lên; sơ đồ chưa xuất PNG.
+9. **Tài liệu chưa đồng bộ:** `test_plan.md` vẫn ghi kết quả 06/12 (63 ca); bảng task trong `docs/README_DOAN.md` chưa có T36 và các việc ngày 17/12; schema WebSocket chưa có 3 trường đếm vạch; `.env.example` chưa có `VIDEOS_DIR`, `MAX_UPLOAD_MB`; `user_manual.md` chưa có ảnh chụp màn hình và chưa hướng dẫn tải video lên; sơ đồ chưa xuất PNG.
 10. **Tái lập demo camera** phụ thuộc file không nằm trong git (`smartlight.db`, `data/videos/`).
 11. **Chưa commit.** Mọi thay đổi ngày 16–17/12 (phân quyền, tải video, che tài khoản, script GPU, contract sinh lại, sửa ảnh chú thích) mới nằm trong cây làm việc. Cần commit, cho CI chạy, rồi mới coi là đã bàn giao.
 12. **Camera mạng chưa thử với thiết bị thật.** Link RTSP/HTTP/HLS chỉ được kiểm bằng test; độ trễ và khả năng tự kết nối lại với camera IP thật chưa được đo. Video tải lên chưa có chức năng xóa từ giao diện.
@@ -1147,7 +1147,7 @@ Phần này ghi trung thực để giảng viên đánh giá:
 
 ### 9.4 Hướng phát triển
 
-1. Commit các thay đổi ngày 16–17/12; cập nhật `test_plan.md`, `user_manual.md`, `.env.example` và bảng task trong `README_DOAN.md`.
+1. Commit các thay đổi ngày 16–17/12; cập nhật `test_plan.md`, `user_manual.md`, `.env.example` và bảng task trong `docs/README_DOAN.md`.
 2. Chạy T46: LLM thật so với Max-Pressure và FixTime, có và không có camera, nhiều lần chạy rồi lấy trung bình (vì TSHub chạy SUMO với `--random`).
 3. Chạy `vision/setup_gpu.ps1` trên máy RTX 5060 Ti và đo lại FPS; thử với một camera IP thật.
 4. Bảo mật: HTTPS qua reverse proxy; cookie HttpOnly thay cho `?token=`; giới hạn số lần đăng nhập sai; mã hóa tài khoản camera trong DB giống API key LLM.
@@ -1201,8 +1201,8 @@ python -m backend.scripts.export_openapi; cd frontend; npm run gen:api
 docker compose up --build
 
 # CLI nghiên cứu gốc (vẫn chạy như cũ)
-python run_maxpressure.py --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml --num-seconds 300
-python run_llm_tsc.py --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml
+python -m research.run_maxpressure --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml --num-seconds 300
+python -m research.run_llm_tsc --scenario 4way --event-config scenarios/4way/events/special_vehicles_accident.yaml
 ```
 
 ### 10.2 Biến môi trường (`.env.example`)
@@ -1248,19 +1248,19 @@ python run_llm_tsc.py --scenario 4way --event-config scenarios/4way/events/speci
 | JWT | JSON Web Token, token đăng nhập có chữ ký |
 | Fernet | Mã hóa đối xứng (thư viện `cryptography`) dùng cho API key |
 | WAL | Write-Ahead Logging của SQLite, cho phép đọc trong lúc ghi |
-| Handoff | File bàn giao của mỗi agent trong `project_docs/handoff/` |
+| Handoff | File bàn giao của mỗi agent trong `docs/handoff/` |
 
 ### 10.4 Danh mục tài liệu của dự án
 
 | Tài liệu | File |
 |---|---|
-| Nguồn sự thật của đồ án | `README_DOAN.md`, `README_DOAN.en.md` |
+| Nguồn sự thật của đồ án | `docs/README_DOAN.md`, `docs/README_DOAN.en.md` |
 | Hướng dẫn cho agent | `AGENTS.md` |
-| Đặc tả yêu cầu | `project_docs/SRS.md` |
-| Kiến trúc | `project_docs/architecture.md` |
-| Sơ đồ UML | `project_docs/diagrams/*.puml` (use case, thành phần, lớp, ERD, tuần tự UC06/UC08/UC09) |
-| Kế hoạch và báo cáo kiểm thử | `project_docs/test_plan.md` |
-| Hướng dẫn sử dụng | `project_docs/user_manual.md` |
-| Bàn giao | `project_docs/handoff/A0.md` … `A5.md` |
+| Đặc tả yêu cầu | `docs/SRS.md` |
+| Kiến trúc | `docs/architecture.md` |
+| Sơ đồ UML | `docs/diagrams/*.puml` (use case, thành phần, lớp, ERD, tuần tự UC06/UC08/UC09) |
+| Kế hoạch và báo cáo kiểm thử | `docs/test_plan.md` |
+| Hướng dẫn sử dụng | `docs/user_manual.md` |
+| Bàn giao | `docs/handoff/A0.md` … `A5.md` |
 | Contract | `contracts/openapi.json` (sinh), `contracts/ws_messages.schema.json` (viết tay); Swagger UI tại `http://localhost:8000/docs` |
-| Báo cáo này | `project_docs/bao_cao_du_an.md` |
+| Báo cáo này | `docs/bao_cao_du_an.md` |

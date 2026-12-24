@@ -17,7 +17,7 @@ Lateral widths and rider heights do not depend on the focal length (checked), so
 the focal length sets the scale along the road.
 
 The result is written as a speed_calibration quad (vision/speed.py), so the rest of the pipeline is unchanged.
-Accuracy against lane-marking ground truth: project_docs/speed_calibration.md, section 8.
+Accuracy against lane-marking ground truth: docs/speed_calibration.md, section 8.
 """
 
 from __future__ import annotations
