@@ -62,7 +62,7 @@ export const ROUTE_ROLES: Record<string, Role[]> = {
   "/overview": ["admin"],
   "/users": ["admin"],
   "/settings": ["admin", "supervisor", "operator"],
-  "/cameras": ["admin", "supervisor", "operator"],
+  "/cameras": ["admin", "supervisor", "operator", "viewer"],
   "/scenarios": ["admin", "operator"],
   "/audit": ["admin", "supervisor"],
 };
@@ -158,7 +158,7 @@ export const WORKSPACES: Record<Role, Workspace> = {
     tagline: "Xem giám sát, lịch sử và báo cáo",
     home: "/monitor",
     groups: [
-      { label: "Theo dõi", items: [MONITOR, MAP] },
+      { label: "Theo dõi", items: [MONITOR, MAP, { to: "/cameras", label: "Camera (chỉ xem)", icon: Camera }] },
       {
         label: "Báo cáo",
         items: [

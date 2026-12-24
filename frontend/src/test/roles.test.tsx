@@ -52,7 +52,7 @@ describe("role workspaces", () => {
 
   it("guards admin-only and control pages", () => {
     expect(ROUTE_ROLES["/users"]).toEqual(["admin"]);
-    expect(canOpen("viewer", "/cameras")).toBe(false);
+    expect(canOpen("viewer", "/cameras")).toBe(true); // read-only: the page hides add/ROI/start controls
     expect(canOpen("viewer", "/scenarios")).toBe(false);
     expect(canOpen("viewer", "/settings")).toBe(false);
     expect(canOpen("supervisor", "/cameras")).toBe(true);
@@ -102,11 +102,12 @@ describe("layout per role", () => {
   });
 
   it("viewer gets a read-only menu and is blocked from control pages", () => {
-    renderAt("viewer", "/cameras");
+    renderAt("viewer", "/scenarios");
     expect(screen.getAllByText("Màn hình theo dõi").length).toBeGreaterThan(0);
     expect(screen.getByText("Bạn không có quyền xem trang này.")).toBeInTheDocument();
     expect(nav()).toHaveTextContent("Lịch sử lần chạy");
-    for (const hidden of ["Camera", "Kịch bản", "Cấu hình LLM", "Người dùng"]) {
+    expect(nav()).toHaveTextContent("Camera (chỉ xem)");
+    for (const hidden of ["Camera & ROI", "Kịch bản", "Cấu hình LLM", "Người dùng"]) {
       expect(nav()).not.toHaveTextContent(hidden);
     }
     expect(screen.queryByRole("link", { name: "Tạo lần chạy" })).toBeNull();
