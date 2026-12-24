@@ -9,7 +9,7 @@
 để chọn pha xanh. Hệ thống có ưu tiên xe cứu thương, chạy trên mô phỏng **SUMO** và được kiểm soát bởi
 một lớp an toàn (SafetyGuard).
 
-**Demo:** https://smartlight.tanlinh.dev (tài khoản xem thử: `viewer` / `viewer123`)
+**Demo:** https://smartlight.tanlinh.dev
 
 ![Nhận diện, đếm, đo vận tốc và phát hiện xe ưu tiên](docs/assets/demo_detection.jpg)
 <sub>Trái: video thật (cầu vượt AEON Mall, Đà Nẵng), có ROI làn tới, km/h từng xe và thời gian thoát làn.
@@ -39,7 +39,7 @@ Phải: xe cứu thương 115 được nhận diện, kèm cảnh báo ưu tiên
 | Mô phỏng và điều khiển | SUMO 1.29, TransSimHub, OpenAI SDK (agent LLM gọi công cụ, API tương thích OpenAI) |
 | Hạ tầng | Docker, GitHub Actions, ghcr.io, Nginx, Let's Encrypt |
 
-Chi tiết: [kiến trúc](docs/architecture.md) · [đặc tả yêu cầu (SRS)](docs/SRS.md) · [hợp đồng API](contracts/).
+Chi tiết: [kiến trúc](docs/architecture.md) · [cơ sở dữ liệu](docs/database.md) · [đặc tả yêu cầu (SRS)](docs/SRS.md) · [hợp đồng API](contracts/).
 
 ## Kết quả đánh giá
 
