@@ -21,7 +21,11 @@ ENV PYTHONUNBUFFERED=1 \
     DATABASE_URL=sqlite:////data/smartlight.db \
     RESULTS_DIR=/data/results \
     SUMO_HOME=/usr/local/lib/python3.11/site-packages/sumo
-RUN apt-get update && apt-get install -y --no-install-recommends git libglib2.0-0 && rm -rf /var/lib/apt/lists/*
+# the eclipse-sumo binaries link against X11/GL even when run headless (without them: "libX11.so.6: cannot open")
+RUN apt-get update && apt-get install -y --no-install-recommends git libglib2.0-0 && \
+    if [ "$INSTALL_SUMO" = "true" ]; then \
+      apt-get install -y --no-install-recommends libx11-6 libxext6 libxrender1 libgl1; fi && \
+    rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
 COPY requirements-sim.txt ./

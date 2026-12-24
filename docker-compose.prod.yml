@@ -1,5 +1,6 @@
-# Production on the VPS (shared with other services):
-#   docker compose -f docker-compose.prod.yml up -d --build
+# Production on the VPS (shared with other services). The VPS never builds: the image is built elsewhere
+# (GitHub Actions -> ghcr.io, or locally + `docker save | ssh vps docker load`) and only started here:
+#   docker compose -f docker-compose.prod.yml up -d
 # Data lives OUTSIDE the git checkout, so `git pull` / `git reset` never touches it:
 #   $SMARTLIGHT_DATA (default ../smartlight-data)/smartlight.db, results/, videos/{precomputed,ai_demo,uploads}
 # The web UI plays the pre-rendered YOLO videos (CAMERA_STREAM_MODE=static, set in .env); no PyTorch /
@@ -7,12 +8,9 @@
 # nginx (TLS) proxies the public domain to 127.0.0.1:8010.
 services:
   smartlight:
-    build:
-      context: .
-      args:
-        INSTALL_SUMO: "true"
-        INSTALL_MODEL: "false"
-    image: smartlight:latest
+    # built with: docker build --build-arg INSTALL_SUMO=true --build-arg INSTALL_MODEL=false .
+    image: ${SMARTLIGHT_IMAGE:-smartlight:latest}
+    pull_policy: missing
     container_name: smartlight
     ports:
       - "127.0.0.1:8010:8000"
@@ -29,8 +27,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.5"
-          memory: 1536M
+          cpus: "1.0"
+          memory: 1024M
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
       interval: 30s
