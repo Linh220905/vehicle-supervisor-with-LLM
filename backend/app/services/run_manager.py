@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,6 +36,7 @@ class ActiveRun:
     pending_state: dict | None = None
     steps: int = 0
     owned_camera_id: str | None = None  # camera this run started (not a preview left running): stopped at the end
+    camera_provider: Callable[[], dict | None] | None = None  # waited on before the simulation starts
     finished: bool = False  # set once the final status is stored; the thread may still be exiting
 
 
@@ -56,6 +58,33 @@ def display_path(path: Path, scenarios_dir: str) -> str:
         return "scenarios/" + path.resolve().relative_to(Path(scenarios_dir).resolve()).as_posix()
     except ValueError:
         return str(path)
+
+
+def wait_for_camera(
+    provider: Callable[[], dict | None],
+    timeout_s: float,
+    poll_s: float = 0.25,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+) -> bool:
+    """Block until the camera delivers its first frame (status ok/degraded) or timeout_s passes.
+
+    The detector needs a few seconds to load. A camera-only run that started before that saw the camera
+    'offline', fell back to the fixed cycle without asking the LLM, and finished faster than real time
+    (93 steps in 6 s) before a single frame arrived. Returns False on timeout: the run then starts anyway
+    and its usual offline handling applies.
+    """
+    deadline = clock() + timeout_s
+    while True:
+        try:
+            observation = provider() or {}
+        except Exception:  # noqa: BLE001 - a broken camera must not crash the run thread
+            observation = {}
+        if observation.get("status") in ("ok", "degraded"):
+            return True
+        if clock() >= deadline:
+            return False
+        sleep(poll_s)
 
 
 class RunManager:
@@ -202,7 +231,7 @@ class RunManager:
             camera_observation_provider=provider,
             after_step_hook=hook,
         )
-        active = ActiveRun(run_id=run.id, session=None, owned_camera_id=owned_camera_id)
+        active = ActiveRun(run_id=run.id, session=None, owned_camera_id=owned_camera_id, camera_provider=provider)
         on_event = lambda msg: self._on_event(active, msg)  # noqa: E731
         try:
             active.session = self._build_session(config, on_event)
@@ -231,6 +260,13 @@ class RunManager:
         # Cleanup happens BEFORE the run is recorded as final, so that once the API reports it
         # finished, a new run can start at once and the old thread touches nothing shared.
         try:
+            if active.camera_provider is not None and self.settings.camera_warmup_seconds > 0:
+                if not wait_for_camera(active.camera_provider, self.settings.camera_warmup_seconds):
+                    logger.warning(
+                        "Run {}: camera gave no frame within {}s, starting anyway",
+                        active.run_id,
+                        self.settings.camera_warmup_seconds,
+                    )
             active.session.run()
         except Exception as exc:  # sessions report their own failures; this is a last resort
             logger.exception("Run {} crashed", active.run_id)

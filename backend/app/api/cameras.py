@@ -44,7 +44,7 @@ def _static_video_path(ctx: AppContext, camera: Camera) -> Path | None:
         if not candidate.is_absolute():
             candidate = (Path(ctx.settings.videos_dir) / "precomputed" / candidate.name).resolve()
             if not candidate.exists():
-                candidate = (Path(__file__).resolve().parents[3] / raw.strip()).resolve()
+                candidate = (REPO_ROOT / raw.strip()).resolve()
         if candidate.is_file():
             return candidate
     if camera.uri:
@@ -53,6 +53,41 @@ def _static_video_path(ctx: AppContext, camera: Camera) -> Path | None:
         if fallback.is_file():
             return fallback
     return None
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _resolve(raw: str) -> Path:
+    """A path from the DB: absolute, or relative to the working directory, then to the repo root."""
+    p = Path(raw).expanduser()
+    return p if p.is_absolute() or p.exists() else REPO_ROOT / p
+
+
+def _still_frame(camera: Camera) -> bytes | None:
+    """A JPEG to draw ROIs on when no pipeline is running (static demo mode, preview not started).
+
+    A stabilised (hand-held) camera's ROIs are in its reference image's coordinates, so that image is
+    returned; otherwise a frame about 1 s into the video file. None for non-file sources or unreadable files.
+    """
+    reference = (camera.detector_options or {}).get("stabilize")
+    if isinstance(reference, str) and reference.strip():
+        image = cv2.imread(str(_resolve(reference.strip())))
+    elif camera.source_type == "video_file" and camera.uri:
+        cap = cv2.VideoCapture(str(_resolve(camera.uri)))
+        fps = cap.get(cv2.CAP_PROP_FPS) or 0
+        count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        if fps > 0 and count > 0:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, min(int(fps), count - 1))
+        ok, image = cap.read()
+        cap.release()
+        image = image if ok else None
+    else:
+        return None
+    if image is None:
+        return None
+    ok, jpeg = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    return jpeg.tobytes() if ok else None
 
 
 def _out(camera: Camera, ctx: AppContext, user: User) -> CameraOut:
@@ -267,9 +302,11 @@ def snapshot(
     db: Session = Depends(get_db),
     _: User = Depends(any_user),
 ) -> Response:
-    _get(db, camera_id)
+    camera = _get(db, camera_id)
     pipeline = ctx.camera_service.get(camera_id)
     jpeg = pipeline.latest_jpeg(annotated) if pipeline else None
+    if jpeg is None and pipeline is None:  # nothing running: a still frame of the source, for ROI drawing
+        jpeg = _still_frame(camera)
     if jpeg is None:
         raise ApiError(409, "NO_FRAME", "No frame yet: start the camera preview or a run that uses it")
     return Response(jpeg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})

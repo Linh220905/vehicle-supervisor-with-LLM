@@ -8,6 +8,8 @@ export default function OccupancyBars({ staticInfo, state, phaseId }: {
 }) {
   const served = new Set(phaseId == null ? [] : staticInfo.phase_movements[String(phaseId)] ?? []);
   const camera = state?.camera;
+  // Camera-only runs never read the loop detectors: a movement the camera cannot see is unknown, not "SUMO".
+  const cameraOnly = state?.occupancy_source === "camera";
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
@@ -52,10 +54,13 @@ export default function OccupancyBars({ staticInfo, state, phaseId }: {
                     className={`shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold leading-none ${
                       fromCam
                         ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
-                        : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300"
+                        : cameraOnly
+                          ? "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
+                          : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300"
                     }`}
+                    title={fromCam ? "Ước lượng từ camera" : cameraOnly ? "Camera không đọc được hướng này" : "Cảm biến SUMO"}
                   >
-                    {fromCam ? "CAM" : "SUMO"}
+                    {fromCam ? "CAM" : cameraOnly ? "không có" : "SUMO"}
                   </span>
                 )}
               </span>
@@ -77,7 +82,8 @@ export default function OccupancyBars({ staticInfo, state, phaseId }: {
       </div>
       {camera && (
         <p className="pt-1 text-[10px] text-slate-500 dark:text-slate-400">
-          Ghi chú: <b>CAM</b> = độ đông ước lượng từ camera; <b>SUMO</b> = cảm biến mô phỏng khép kín.
+          Ghi chú: <b>CAM</b> = độ đông ước lượng từ camera; <b>SUMO</b> = cảm biến mô phỏng khép kín
+          {cameraOnly ? <>; <b>không có</b> = camera không đọc được hướng này (chế độ chỉ dùng camera)</> : null}.
         </p>
       )}
     </div>

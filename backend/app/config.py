@@ -50,6 +50,8 @@ class Settings:
     max_upload_mb: int = field(default_factory=lambda: int(_env("MAX_UPLOAD_MB", "2048")))
     # live = run YOLO pipeline and stream MJPEG | static = serve pre-rendered MP4 (VPS mode, no live YOLO)
     camera_stream_mode: str = field(default_factory=lambda: _env("CAMERA_STREAM_MODE", "live"))
+    # A run with a camera waits this long for the camera's first frame before the simulation starts (0: no wait)
+    camera_warmup_seconds: float = field(default_factory=lambda: float(_env("CAMERA_WARMUP_SECONDS", "30")))
 
     def __post_init__(self) -> None:
         if self.sim_mode not in ("mock", "real"):
