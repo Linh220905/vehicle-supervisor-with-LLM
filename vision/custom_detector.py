@@ -45,7 +45,10 @@ import numpy as np
 from vision.types import Detection
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-MODEL_CANDIDATES = (REPO_ROOT / "models" / "yolo12m_street_v5.pt", REPO_ROOT / "models" / "traffic_best.pt")
+# Weights are not in git: python -m vision.download_models (GitHub Release models-v1). First found is the default.
+MODEL_CANDIDATES = tuple(
+    REPO_ROOT / "models" / name for name in ("yolo12m_street_v6.pt", "yolo12m_street_v5.pt", "traffic_best.pt")
+)
 DEFAULT_MODEL_PATH = next((p for p in MODEL_CANDIDATES if p.exists()), MODEL_CANDIDATES[-1])
 DEFAULT_IMGSZ = 640
 
@@ -84,8 +87,8 @@ def resolve_model_path(model_path: str | Path | None) -> Path:
             path = REPO_ROOT / path
     if not path.exists():
         raise FileNotFoundError(
-            f"Detector weights not found: {path}. Copy the trained model to models/yolo12m_street_v5.pt "
-            "or set VISION_MODEL_PATH (see vision/custom_detector.py)."
+            f"Detector weights not found: {path}. Download them with `python -m vision.download_models` "
+            "(GitHub Release models-v1) or set VISION_MODEL_PATH (see vision/custom_detector.py)."
         )
     return path
 

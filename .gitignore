@@ -202,3 +202,6 @@ data/videos/
 # local scratch / DB backups
 data/tmp/
 data/backups/
+
+# YOLO weights: GitHub Release models-v1 (python -m vision.download_models)
+models/*.pt
