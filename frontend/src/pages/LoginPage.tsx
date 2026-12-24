@@ -4,7 +4,6 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Camera, Cpu, Play, ShieldCheck } from "lucide-react";
 import { errorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import Radar from "../components/reactbits/Radar";
 import { ErrorText, Field } from "../components/ui";
 
 type SignalState = "red" | "amber" | "green";
@@ -160,34 +159,16 @@ export default function LoginPage() {
             src="/assets/hero-intersection.jpg"
             alt="Nút giao thông đô thị ban đêm nhìn từ trên cao"
             decoding="sync"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-70"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
           />
 
-          {/* React Bits WebGL2 Radar overlay (screen-blended cleanly over the real photo) */}
-          <div className="pointer-events-auto absolute inset-0 mix-blend-screen opacity-80">
-            <Radar
-              color={sig.color}
-              backgroundColor="#000000"
-              mode={sig.radarMode}
-              speed={sig.speed}
-              trail={0.85}
-              scale={1.05}
-              ringCount={4}
-              spokeCount={8}
-              ticks
-              targets={10}
-              clutter={0.25}
-              glow={1.0}
-              brightness={1.5}
-              gridOpacity={0.85}
-              lineWidth={1.5}
-              tilt={0.26}
-              mouseInteraction
-              intro={false}
-              grain={0.03}
-              fade={0.25}
-            />
-          </div>
+          {/* Subtle ambient signal tint reacting to Red / Amber / Green */}
+          <motion.div
+            aria-hidden="true"
+            animate={{ background: `radial-gradient(circle at 50% 45%, ${sig.color}2e, transparent 68%)` }}
+            transition={{ duration: 0.45, ease: "easeOut" }}
+            className="pointer-events-none absolute inset-0"
+          />
 
           {/* Vignette gradients so headline and top bar stay super readable */}
           <div
@@ -264,7 +245,7 @@ export default function LoginPage() {
                 Điều phối nút giao theo thời gian thực
               </h1>
               <p className="text-[15px] leading-relaxed text-slate-200/90">
-                Rê chuột trên radar hoặc bấm đèn <b>Đỏ / Vàng / Xanh</b> ở góc trên để thử hiệu ứng giám sát trực tiếp.
+                Bấm đèn <b>Đỏ / Vàng / Xanh</b> ở góc trên hoặc chuyển tab bên dưới để xem từng tính năng.
               </p>
 
               {/* Framer Motion shared-element pill tabs */}
