@@ -1,44 +1,31 @@
-@startuml seq_start_run
-title UC06 - Tạo và bắt đầu lần chạy (bộ điều khiển LLM, quan sát fused)
-actor Operator
-participant "React SPA" as UI
-participant "POST /api/runs" as API
-participant RunManager as RM
-participant CameraService as CS
-participant "CameraPipeline" as CP
-participant "SimulationSession\n(worker thread)" as SS
-participant "LLMController" as C
-participant "SUMO (TSHub)" as SUMO
-participant "LLM API" as LLM
-database SQLite as DB
-
-Operator -> UI : điền form, bấm "Bắt đầu chạy"
-UI -> API : RunCreate (scenario, event_config,\ncontroller=llm, observation_source=fused, camera_id)
-API -> RM : start(db, payload, user)
-RM -> RM : kiểm tra: không có run đang chạy,\nfile sự kiện hợp lệ, camera cùng kịch bản
-RM -> CS : start(camera)
-CS -> CP : start() (luồng camera)
-RM -> DB : INSERT Run(status=queued)
-RM -> SS : tạo session + Thread.start()
-API --> UI : 201 RunOut
-UI -> UI : chuyển đến Dashboard ?run=id
-
-SS -> SUMO : build_env + reset()
-SS -> C : setup(env) (static context, tools, agent)
-SS -> RM : on_event(run.static)
-loop mỗi bước quyết định (5 s mô phỏng)
-  SS -> CP : latest_observation()
-  SS -> RM : on_event(step.state)
-  SS -> C : decide(ctx)
-  C -> LLM : chat.completions (snapshot + tools)
-  LLM --> C : tool_calls / {"decision", "explanation"}
-  alt LLM lỗi hoặc pha không hợp lệ
-    C -> C : Max-Pressure (fallback) + cảnh báo LLM_FALLBACK
-  end
-  SS -> RM : on_event(step.decision)
-  RM -> DB : INSERT RunStep(state, decision)
-  SS -> SUMO : env.step(phase_id)
+@startuml
+!include style.iuml
+skinparam sequenceMessageAlign center
+actor "Điều hành viên" as U
+participant "Giao diện" as FE
+participant "Backend\n(RunManager)" as BE
+participant "Session" as SS
+participant "Bộ điều khiển" as C
+participant "SafetyGuard" as G
+participant "LLM" as L
+participant "SUMO" as SUMO
+database "SQLite" as DB
+U -> FE : Bắt đầu chạy
+FE -> BE : POST /api/runs
+BE -> DB : tạo bản ghi run (queued)
+BE -> SS : tạo luồng run, chờ camera sẵn sàng
+BE --> FE : 201 Created
+loop mỗi bước 5 s
+  SS -> C : decide(trạng thái nút giao)
+  C -> L : yêu cầu chọn pha (tối đa 10 s)
+  L --> C : pha + lời giải thích
+  note right of C : lỗi hoặc quá giờ:\ndùng Max-Pressure
+  C --> SS : pha đề xuất
+  SS -> G : enforce(pha)
+  G --> SS : pha an toàn
+  SS -> SUMO : áp pha, chạy 5 s
+  SS -> DB : lưu run_steps
+  SS -> FE : WebSocket: step.state, step.decision
 end
-SS -> RM : on_event(run.status finished) + run.summary (tripinfo metrics)
-RM -> DB : UPDATE Run(summary, status)
+SS -> DB : cập nhật summary (finished)
 @enduml

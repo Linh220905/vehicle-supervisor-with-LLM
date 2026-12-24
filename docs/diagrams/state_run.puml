@@ -1,42 +1,23 @@
-@startuml state_run
-title Sơ đồ trạng thái - Lần chạy (Run.status)
-hide empty description
-
-[*] --> queued : POST /api/runs\n(Operator/Admin, kiểm tra hợp lệ)
-queued --> running : luồng run-{id} khởi động SUMO
-queued --> failed : lỗi khởi tạo môi trường
-
-running --> paused : pause\n(Supervisor/Operator/Admin)
-paused --> running : resume
-running --> stopping : stop
-paused --> stopping : stop
-
-running --> finished : hết xe hoặc hết num_seconds
-running --> failed : SUMO/TraCI ném lỗi
-stopping --> stopped : xong bước hiện tại,\nđóng SUMO (stopped_by_user)
-
+@startuml
+!include style.iuml
+[*] --> queued : POST /api/runs
+queued --> running : luồng run khởi động SUMO
+queued --> failed : lỗi khởi tạo
 state running {
-  state "Tự động" as Auto
-  state "Ép pha" as Forced
-  [*] --> Auto
-  Auto : bộ điều khiển quyết định\n(llm / maxpressure / fixtime / manual)
-  Forced : nguồn = manual_override\ncòn N bước (1..100)
-  Auto --> Forced : override (Operator)
-  Forced --> Auto : hết N bước\nhoặc hủy ép pha (Supervisor/Operator)
+  [*] --> TuDong
+  state "Tự động" as TuDong : bộ điều khiển quyết định
+  state "Ép pha" as EpPha : còn N bước (1..100)
+  TuDong -right-> EpPha : ép pha
+  EpPha -left-> TuDong : hết N bước\nhoặc hủy ép pha
 }
-
+running --> paused : tạm dừng
+paused --> running : tiếp tục
+running --> stopping : dừng
+paused --> stopping : dừng
+stopping --> stopped : xong bước hiện tại
+running --> finished : hết xe hoặc hết thời gian
+running --> failed : SUMO lỗi
 finished --> [*]
 stopped --> [*]
 failed --> [*]
-
-note right of failed
-  Khởi động lại máy chủ khi đang chạy
-  cũng chuyển lần chạy sang failed
-  ("Server restarted while the run was active").
-end note
-note bottom of finished
-  finished / stopped / failed là trạng thái cuối
-  (FINAL_STATUSES). Kết quả tripinfo được tính
-  cho finished và stopped.
-end note
 @enduml

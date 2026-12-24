@@ -1,177 +1,72 @@
-@startuml class
-title SmartLight - Sơ đồ lớp (các lớp chính)
-skinparam classAttributeIconSize 0
+@startuml
+!include style.iuml
 hide empty members
-
-package la_light.service {
-  class RunConfig <<dataclass>> {
-    run_id: str
-    scenario: str
-    event_config_path: str
-    controller: str
-    observation_source: str
-    llm: LLMSettings
-    num_seconds: int
-    camera_observation_provider: Callable
-    after_step_hook: Callable
-    validate()
-  }
-  class LLMSettings <<dataclass>> {
-    api_key, model, base_url
-    temperature, max_tool_rounds
-  }
-  class RunSummary <<dataclass>> {
-    status, final_sim_time, steps
-    llm_decisions, fallbacks, overrides
-    metrics: dict
-  }
-  class SessionControl {
-    pause() / resume() / stop()
-    override_phase(phase, hold, user)
-    take_override(): dict
-  }
-  class AlertTracker {
-    check(state): list[alert]
-  }
-  class SimulationSession {
-    run(): RunSummary
-    pause() / resume() / stop()
-    override_phase() / clear_override()
-  }
-  class MockSession {
-    run(): RunSummary
-  }
-  abstract class Controller {
-    delta_time: int
-    setup(env)
-    decide(ctx): DecisionResult
-  }
-  class LLMController
-  class MaxPressureController <<cũng là dự phòng của LLM>>
-  class FixTimeController
-  class ManualController
-  class DecisionResult {
-    phase_id, source, explanation
-    mp_phase_id, tool_calls, api_calls
-  }
-  class CameraAwareToolsAdapter {
-    get_traffic_snapshot()
-    get_camera_observation()
-  }
+skinparam classAttributeIconSize 0
+class RunManager {
+  +start(payload, user)
+  +pause() / resume() / stop()
+  +override(phase_id, hold_steps)
 }
-
-package la_light.llm {
-  class TSCToolsAdapter
-  class SimplifiedReActAgent {
-    run(query): str
-  }
+class CameraService {
+  +start(camera)
+  +get(camera_id)
 }
-
-package vision {
-  class CameraConfig <<dataclass>>
-  class RoiConfig <<dataclass>> {
-    movement_id
-    polygon: list[(x,y)]
-  }
-  class Detection <<dataclass>> {
-    x1, y1, x2, y2, label, confidence
-  }
-  interface VehicleDetector {
-    detect(frame): list[Detection]
-  }
-  class MockDetector
-  class CustomDetector <<YOLO12m của nhóm>> {
-    model_path, imgsz, conf
-    track: bool (ByteTrack)
-    detect(frame): list[Detection]
-  }
-  interface FrameSource {
-    read(): frame
-  }
-  class VideoFileSource
-  class RtspSource {
-    retry_seconds = 5
-  }
-  class SumoScreenshotSource
-  class MockFrameSource
-  class LaneCounter {
-    count(dets, w, h): CameraObservation
-  }
-  class LineCounter {
-    update(dets, w, h)
-    summary(): flow/phút
-  }
-  class Stabilizer {
-    update(frame, boxes): homography
-  }
-  class CameraPipeline {
-    start() / stop()
-    latest_observation(): dict
-    latest_jpeg(): bytes
-    stale_seconds = 3
-  }
+class SimulationSession {
+  +run()
 }
-
-package backend.app {
-  class RunManager {
-    start(db, payload, user): Run
-    pause/resume/stop/override(run_id)
-    subscribe(run_id): Queue
-  }
-  class CameraService {
-    start(camera): CameraPipeline
-    stop(camera_id)
-  }
-  class User <<table>>
-  class LLMProfile <<table>>
-  class Camera <<table>>
-  class CameraRoi <<table>>
-  class Run <<table>>
-  class RunStep <<table>>
-  class OverrideLog <<table>>
-  class Location <<table>>
+class MockSession {
+  +run()
 }
+class SessionControl {
+  +pause() / resume() / stop()
+  +override_phase()
+}
+class SafetyGuard {
+  +enforce(phase, sim_time)
+  +validate_plan()
+}
+class CameraAwareToolsAdapter {
+  +get_camera_observation()
+}
+abstract class Controller {
+  +decide(ctx): DecisionResult
+}
+class LLMController
+class MaxPressureController
+class FixTimeController
+class ManualController
+class CameraPipeline {
+  +latest_observation()
+}
+interface FrameSource
+interface VehicleDetector
+class VideoFileSource
+class RtspSource
+class CustomDetector
+class MockDetector
+class SpeedEstimator
+class ClearanceEstimator
 
-RunConfig *-- LLMSettings
-SimulationSession --> RunConfig
-SimulationSession *-- SessionControl
-SimulationSession *-- AlertTracker
+RunManager --> SimulationSession : tạo (SIM_MODE=real)
+RunManager --> MockSession : tạo (SIM_MODE=mock)
+RunManager --> CameraService
+SimulationSession --> SessionControl
+MockSession --> SessionControl
 SimulationSession --> Controller
-SimulationSession ..> RunSummary
-MockSession *-- SessionControl
+SimulationSession --> SafetyGuard
+SimulationSession --> CameraAwareToolsAdapter
+CameraAwareToolsAdapter --> CameraPipeline
 Controller <|-- LLMController
 Controller <|-- MaxPressureController
 Controller <|-- FixTimeController
 Controller <|-- ManualController
-Controller ..> DecisionResult
-LLMController --> SimplifiedReActAgent
-LLMController --> TSCToolsAdapter
-TSCToolsAdapter <|-- CameraAwareToolsAdapter
-
-CameraPipeline --> CameraConfig
-CameraConfig *-- RoiConfig
-CameraPipeline --> VehicleDetector
+CameraService "1" o-- "*" CameraPipeline
 CameraPipeline --> FrameSource
-CameraPipeline --> LaneCounter
-CameraPipeline --> "0..1" LineCounter
-CameraPipeline --> "0..1" Stabilizer
+CameraPipeline --> VehicleDetector
+CameraPipeline --> SpeedEstimator
+CameraPipeline --> ClearanceEstimator
 FrameSource <|.. VideoFileSource
 FrameSource <|.. RtspSource
-FrameSource <|.. SumoScreenshotSource
-FrameSource <|.. MockFrameSource
-VehicleDetector <|.. MockDetector
 VehicleDetector <|.. CustomDetector
-VehicleDetector ..> Detection
-
-RunManager --> SimulationSession
-RunManager --> MockSession
-RunManager --> CameraService
-CameraService --> CameraPipeline
-Camera "1" *-- "*" CameraRoi
-Run "1" *-- "*" RunStep
-Run "1" *-- "*" OverrideLog
-Run --> LLMProfile
-Run --> Camera
-Run --> User
-Location --> "0..1" Camera
+VehicleDetector <|.. MockDetector
 @enduml

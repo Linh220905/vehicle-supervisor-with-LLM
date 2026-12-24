@@ -1,0 +1,27 @@
+@startuml
+!include style.iuml
+left to right direction
+skinparam nodesep 40
+skinparam ranksep 60
+node "Trình duyệt\n(máy tính, điện thoại)" as BR
+node "GitHub\n(Actions, ghcr.io)" as GH
+node "Máy chủ ảo Ubuntu 24.04" as VPS {
+  node "Nginx\n(HTTPS, Let's Encrypt)" as NG
+  node "Container smartlight (Docker)" as C {
+    component "FastAPI\n(REST, WebSocket)" as API
+    component "RunManager +\nSimulationSession" as RM
+    component "CameraService" as CAM
+    component "SUMO 1.29" as SUMO
+  }
+  database "smartlight-data\n(SQLite, video, kết quả)" as DATA
+}
+cloud "Dịch vụ LLM\n(API tương thích OpenAI)" as LLM
+BR --> NG : HTTPS 443
+NG --> API : 127.0.0.1:8010
+API --> RM
+API --> CAM
+C --> DATA
+RM --> SUMO : TraCI
+C --> LLM : HTTPS
+GH --> VPS : SSH: pull image,\nkhởi động lại
+@enduml

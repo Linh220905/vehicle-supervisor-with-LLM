@@ -1,81 +1,33 @@
-@startuml activity_decision_step
-title Sơ đồ activity - Một bước quyết định\n(camera → YOLO → bộ đếm → LLM / Max-Pressure → kiểm tra pha → SUMO)
-skinparam ActivityBackgroundColor #F8FAFC
-skinparam ActivityBorderColor #334155
-
-|Luồng camera (song song, liên tục)|
+@startuml
+!include style.iuml
 start
-repeat
-  :Đọc khung hình\n(video / RTSP / SUMO-GUI / mock);
-  if (Đọc được?) then (có)
-    :YOLO12m nhận diện xe\n(car, motorcycle, bus, truck, emergency);
-    :Lọc theo ngưỡng tin cậy;
-    if (Có bộ ổn định ảnh?) then (có)
-      :Bù rung camera (homography);
-    endif
-    :Gán xe vào ROI theo điểm neo\n→ số xe, độ chiếm dụng mỗi hướng;
-    if (Có vạch đếm?) then (có)
-      :ByteTrack theo vết, đếm xe cắt vạch\n→ lưu lượng xe/phút;
-    endif
-    :Lưu observation mới nhất (dưới khóa);
+repeat :Bắt đầu bước mới (5 s mô phỏng);
+  :Đọc số liệu camera mới nhất\n(số xe, độ chiếm dụng, km/h, thời gian thoát làn);
+  :Cập nhật trạng thái nút giao, phát cảnh báo;
+  if (Đang ép pha?) then (có)
+    :Chọn pha ép;
   else (không)
-    :Ghi lỗi, luồng camera vẫn sống;
-  endif
-repeat while (Camera còn bật?) is (có)
-stop
-
-|Luồng mô phỏng run-{id}|
-start
-:Khởi tạo SUMO, đọc cấu trúc pha\n(mỗi pha = tổ hợp hướng không xung đột);
-repeat
-  if (Đang tạm dừng?) then (có)
-    :Chờ lệnh tiếp tục;
-  endif
-  if (Có lệnh dừng?) then (có)
-    :status = stopped;
-    break
-  endif
-  :Lấy observation camera mới nhất;
-  if (Khung hình cuối cách đây > 3 giây?) then (có)
-    :Camera = offline,\nphát CAMERA_OFFLINE (một lần);
-  endif
-  :Tạo trạng thái nút giao\n(cảm biến / camera / fused: ưu tiên camera);
-  :Phát step.state + cảnh báo mới\n(xe ưu tiên, tai nạn, hỏng cảm biến);
-  if (Đang có lệnh ép pha?) then (có)
-    :pha = pha ép\n(nguồn manual_override);
-  elseif (Nguồn = camera, camera offline\nvà bộ điều khiển là LLM / Max-Pressure?) then (có)
-    :Luân phiên pha, mỗi pha xanh 20 giây\n(nguồn fixtime, không gọi LLM);
-  else (không)
-    switch (Bộ điều khiển?)
-    case (LLM)
-      :Gửi snapshot + lời khuyên MP;
-      :Agent ReAct gọi tool\n(timeout 10 giây mỗi lời gọi);
-      if (Lỗi API?) then (có)
-        :pha = Max-Pressure,\nphát LLM_FALLBACK;
-      elseif (JSON hợp lệ và\n0 ≤ pha < số pha?) then (có)
-        :pha = pha của LLM\n(kèm giải thích);
-      else (không)
-        :Nhắc LLM định dạng lại (1 lần);
-        if (Lần 2 hợp lệ?) then (có)
-          :pha = pha của LLM;
+    if (Nguồn camera và\ncamera offline?) then (có)
+      :Luân phiên pha cố định;
+    else (không)
+      if (Bộ điều khiển là LLM?) then (có)
+        :Gọi LLM (tối đa 10 s);
+        if (LLM trả pha hợp lệ?) then (có)
         else (không)
-          :pha = Max-Pressure,\nphát LLM_FALLBACK;
+          :Dùng pha Max-Pressure,\ncảnh báo LLM_FALLBACK;
         endif
+      else (không)
+        :Max-Pressure, đèn cố định\nhoặc thủ công chọn pha;
       endif
-    case (Max-Pressure)
-      :pha = argmax tổng chiếm dụng\ncác hướng được phục vụ;
-    case (Đèn cố định)
-      :pha = pha kế tiếp theo vòng;
-    case (Thủ công)
-      :giữ pha hiện tại;
-    endswitch
+    endif
   endif
-  :Phát step.decision, ghi run_steps;
-  if (pha khác pha hiện tại?) then (có)
-    :SUMO chèn 3 giây vàng + đỏ;
+  :SafetyGuard kiểm tra\n(xanh tối thiểu/tối đa, xung đột);
+  if (Pha thay đổi?) then (có)
+    :Vàng 3 s + đỏ toàn phần 2 s;
+  else (không)
   endif
-  :SUMO chạy pha xanh trong delta_time\n(5 giây; đèn cố định: thời gian xanh cấu hình, mặc định 20 giây);
-repeat while (Hết xe hoặc hết thời gian?) is (chưa) not (rồi)
-:Đóng SUMO, tổng hợp tripinfo → run.summary;
+  :Áp pha lên SUMO, lưu run_steps,\nđẩy trạng thái qua WebSocket;
+repeat while (Còn xe và chưa hết thời gian?) is (có) not (không)
+:Tính kết quả, lưu summary;
 stop
 @enduml

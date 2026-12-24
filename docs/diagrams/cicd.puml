@@ -1,0 +1,23 @@
+@startuml
+!include style.iuml
+|Lập trình viên|
+start
+:git push lên nhánh main;
+|GitHub Actions: CI|
+:ruff + pytest (backend, vision, service);
+:kiểm tra openapi.json khớp mã nguồn;
+:frontend: ESLint, Vitest, build;
+if (Tất cả đạt?) then (không)
+  :báo lỗi, không triển khai;
+  stop
+else (đạt)
+endif
+|GitHub Actions: Deploy|
+:build Docker image;
+:đẩy lên ghcr.io;
+|Máy chủ ảo|
+:cập nhật mã nguồn (giữ .env và dữ liệu);
+:docker pull, khởi động lại container;
+:kiểm tra /api/health;
+stop
+@enduml

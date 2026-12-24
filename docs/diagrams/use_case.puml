@@ -1,82 +1,53 @@
-@startuml use_case
-title SmartLight Control Center - Sơ đồ use case tổng quát
+@startuml
+!include style.iuml
 left to right direction
+skinparam actorStyle stick
 skinparam packageStyle rectangle
-skinparam actorStyle awesome
-
-actor "Viewer\n(người xem)" as Viewer
-actor "Supervisor\n(giám sát viên)" as Supervisor
-actor "Operator\n(người vận hành)" as Operator
-actor "Admin\n(quản trị viên)" as Admin
-actor "Camera" as Cam <<system>>
-actor "Dịch vụ LLM" as LLM <<system>>
-actor "SUMO" as SUMO <<system>>
-
-Supervisor --|> Viewer
-Operator --|> Supervisor
-Admin --|> Operator
-
+actor "Người xem" as V
+actor "Giám sát viên" as S
+actor "Điều hành viên" as O
+actor "Quản trị viên" as A
+actor "Camera" as Cam
+actor "Dịch vụ LLM" as LLM
+actor "SUMO" as SUMO
+S -|> V
+O -|> S
+A -|> O
 rectangle "SmartLight Control Center" {
-  usecase "UC01 Đăng nhập / đăng xuất" as UC01
-  usecase "UC02 Quản lý người dùng\nvà phân quyền" as UC02
-  usecase UC03 as "UC03 Quản lý cấu hình LLM
---
-extension points
-Lưu cấu hình"
-  usecase UC04 as "UC04 Quản lý camera và vẽ ROI
---
-extension points
-Kiểm tra ROI"
+  usecase "UC01 Đăng nhập, đăng xuất" as UC01
+  usecase "UC08 Giám sát trực tiếp" as UC08
+  usecase "UC10 Xem lịch sử, phát lại" as UC10
+  usecase "UC11 So sánh, xuất báo cáo" as UC11
+  usecase "Xem bản đồ, camera" as UC14
+  usecase "UC07 Tạm dừng, tiếp tục, dừng" as UC07
+  usecase "Hủy ép pha" as UC17
   usecase "UC05 Quản lý kịch bản sự kiện" as UC05
   usecase "UC06 Tạo và bắt đầu lần chạy" as UC06
-  usecase "UC07 Tạm dừng / tiếp tục / dừng" as UC07
-  usecase "UC08 Giám sát trực tiếp" as UC08
   usecase "UC09 Ép pha thủ công" as UC09
-  usecase "UC10 Xem lịch sử và phát lại" as UC10
-  usecase "UC11 So sánh và xuất báo cáo" as UC11
-  usecase "UC12 Quản lý địa điểm\ntrên bản đồ" as UC12
-  usecase "UC13 Ra quyết định pha tự động" as UC13
-  usecase "UC14 Xem trước camera" as UC14
-  usecase "UC15 Kiểm tra kết nối LLM" as UC15
-  usecase "UC16 Xem cấu hình LLM" as UC16
-  usecase "UC17 Hủy ép pha" as UC17
+  usecase "UC02 Quản lý người dùng" as UC02
+  usecase "UC03 Cấu hình LLM" as UC03
+  usecase "UC04 Quản lý camera, vẽ ROI" as UC04
+  usecase "UC12 Quản lý địa điểm bản đồ" as UC12
+  usecase "Xem nhật ký hệ thống" as UC13A
+  usecase "Ra quyết định pha tự động" as AUTO
 }
-
-Viewer --> UC01
-Viewer --> UC08
-Viewer --> UC10
-Viewer --> UC11
-Viewer --> UC12
-Supervisor --> UC07
-Supervisor --> UC16
-Supervisor --> UC17
-Operator --> UC05
-Operator --> UC06
-Operator --> UC09
-Operator --> UC14
-Admin --> UC02
-Admin --> UC03
-Admin --> UC04
-
-UC15 .> UC03 : <<extend>>\n[Admin chọn Kiểm tra]
-UC14 .> UC04 : <<extend>>\n[Admin bật xem trước]
-
-SUMO --> UC13
-UC13 -- LLM
-UC13 -- Cam
-UC06 -- SUMO
-UC06 -- Cam
-UC07 -- SUMO
-UC08 -- Cam
-UC14 -- Cam
-UC15 -- LLM
-
-note right of Viewer
-  Viewer chỉ xem bản đồ ở UC12;
-  tạo, sửa, xóa địa điểm là quyền Admin.
-end note
-note bottom of UC13
-  Khởi phát mỗi khi SUMO kết thúc một bước
-  (mặc định 5 giây mô phỏng).
-end note
+V -- UC01
+V -- UC08
+V -- UC10
+V -- UC11
+V -- UC14
+S -- UC07
+S -- UC17
+O -- UC05
+O -- UC06
+O -- UC09
+A -- UC02
+A -- UC03
+A -- UC04
+A -- UC12
+A -- UC13A
+UC06 ..> AUTO : <<include>>
+AUTO -- SUMO
+AUTO -- LLM
+AUTO -- Cam
 @enduml
