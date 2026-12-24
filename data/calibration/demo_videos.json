@@ -1,9 +1,8 @@
 {
- "note": "ROI pixel polygons on 1280x720 frames: only the approach lanes before the stop line. Speed calibration is automatic (vision/autocalib.py, method M3).",
+ "note": "ROI polygons in pixels of the frame (or of the stabiliser reference image): only the approach lanes. Speed calibration is automatic (vision/autocalib.py, method M3).",
  "videos": [
   {
    "name": "ai_ambulance_a",
-   "title": "Ngã tư có xe cứu thương (A)",
    "background": "bg1.png",
    "roi": [
     [
@@ -39,7 +38,6 @@
   },
   {
    "name": "ai_ambulance_b",
-   "title": "Ngã tư có xe cứu thương 115 (B)",
    "background": "bg5.png",
    "roi": [
     [
@@ -66,7 +64,6 @@
   },
   {
    "name": "ai_light_traffic",
-   "title": "Ngã tư vắng xe",
    "background": "bg2.png",
    "roi": [
     [
@@ -89,7 +86,6 @@
   },
   {
    "name": "ai_stalled_sedan",
-   "title": "Ngã tư có xe chết máy",
    "background": "bg3.png",
    "roi": [
     [
@@ -120,7 +116,6 @@
   },
   {
    "name": "ai_traffic",
-   "title": "Ngã tư đông xe",
    "background": "bg4.png",
    "roi": [
     [
@@ -148,6 +143,62 @@
      580
     ]
    ]
+  },
+  {
+   "name": "img_9468",
+   "video": "data/videos/drive_raw/IMG_9468.MOV",
+   "start": 0,
+   "seconds": 30,
+   "stabilize": "data/calibration/IMG_9468_ref.jpg",
+   "detect_step": 3,
+   "output": "img_9468_yolo",
+   "roi": [
+    [
+     601,
+     602
+    ],
+    [
+     1020,
+     595
+    ],
+    [
+     1375,
+     918
+    ],
+    [
+     296,
+     1019
+    ]
+   ],
+   "roi_note": "Lan chieu toi camera, X -3,5..10,5 m, Y -1..26 m theo hieu chuan vach (data/calibration/IMG_9468.json)"
+  },
+  {
+   "name": "img_9472",
+   "video": "data/videos/drive_raw/IMG_9472.MOV",
+   "start": 3,
+   "seconds": 30,
+   "stabilize": "data/calibration/IMG_9472_ref.jpg",
+   "detect_step": 3,
+   "output": "img_9472_yolo",
+   "roi": [
+    [
+     595,
+     547
+    ],
+    [
+     950,
+     539
+    ],
+    [
+     1024,
+     926
+    ],
+    [
+     42,
+     955
+    ]
+   ],
+   "roi_note": "Lan chieu toi camera, X -3,5..7 m, Y -1..26 m; bo 3 s dau (ngon tay che ong kinh)"
   }
  ]
 }

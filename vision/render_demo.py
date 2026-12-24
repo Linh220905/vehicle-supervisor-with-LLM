@@ -1,8 +1,8 @@
 """Render the web demo videos: YOLO boxes + track id + class + km/h, lane ROI, density, emergency alert.
 
-    python -m vision.render_demo data/calibration/ai_demo.json
+    python -m vision.render_demo data/calibration/demo_videos.json
 
-Per video (config entry: name, title, roi pixel polygon, background image):
+Per video (config entry: name, roi pixel polygon, background image or stabilize reference):
 - detections + ByteTrack ids from <cache>/<name>_dets.pkl, or the detector is run and the cache written;
 - a track is an emergency vehicle when it has >= 5 boxes "emergency" with confidence >= 0.7
   (the per-box threshold of models/yolo12m_street_v6.pt, see vision/custom_detector.py on the A2 branch);
@@ -27,9 +27,11 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from vision.clearance import ClearanceEstimator, exit_edge
 from vision.autocalib import Camera, scale_from_widths, track_vanishing_point, vertical_vanishing_point
 from vision.counter import LaneCounter
 from vision.speed import GroundPlane, SpeedEstimator
+from vision.stabilizer import Stabilizer, warp_points
 from vision.types import Detection, RoiConfig
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -47,23 +49,49 @@ COLORS = {
 }
 
 
-def detect_video(video: Path, model: str, imgsz: int) -> dict:
+def detect_video(
+    video: Path,
+    model: str,
+    imgsz: int,
+    start: float = 0.0,
+    seconds: float | None = None,
+    step: int = 2,
+    reference: np.ndarray | None = None,
+) -> dict:
+    """Detections + track ids every `step` frames. With a reference image (hand-held camera) each record
+    also keeps the homography frame -> reference from the stabiliser (vision/stabilizer.py)."""
     from vision.custom_detector import CustomDetector
 
     det = CustomDetector(model, confidence=0.25, imgsz=imgsz, track=True)
+    stab = Stabilizer(reference) if reference is not None else None
     cap = cv2.VideoCapture(str(video))
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    frames, i = [], 0
-    while True:
+    first = int(round(start * fps))
+    last = first + int(round(seconds * fps)) if seconds else None
+    cap.set(cv2.CAP_PROP_POS_FRAMES, first)
+    frames, i = [], first
+    while last is None or i < last:
         ok, frame = cap.read()
         if not ok:
             break
-        if i % 2 == 0:
-            frames.append(
-                (i / fps, [(d.x1, d.y1, d.x2, d.y2, d.label, d.confidence, d.track_id) for d in det.detect(frame)])
-            )
+        if (i - first) % step == 0:
+            boxes = [(d.x1, d.y1, d.x2, d.y2, d.label, d.confidence, d.track_id) for d in det.detect(frame)]
+            H = stab.update(frame, [b[:4] for b in boxes]).tolist() if stab is not None else None
+            frames.append((i / fps, boxes, H))
         i += 1
     return {"fps": fps, "frames": frames}
+
+
+def to_reference(dets, H) -> list:
+    """Boxes in reference-image coordinates (bounding box of the 4 warped corners)."""
+    if H is None:
+        return list(dets)
+    M = np.asarray(H, float)
+    out = []
+    for x1, y1, x2, y2, *rest in dets:
+        pts = cv2.perspectiveTransform(np.float64([[[x1, y1]], [[x2, y1]], [[x2, y2]], [[x1, y2]]]), M).reshape(-1, 2)
+        out.append((pts[:, 0].min(), pts[:, 1].min(), pts[:, 0].max(), pts[:, 1].max(), *rest))
+    return out
 
 
 def track_labels(frames) -> tuple[dict[int, str], set[int]]:
@@ -143,8 +171,9 @@ class Painter:
         k = width / 1280
         self.small = ImageFont.truetype(FONT_BOLD, max(11, int(14 * k)))
         self.panel = ImageFont.truetype(FONT, max(12, int(17 * k)))
-        self.title = ImageFont.truetype(FONT_BOLD, max(13, int(19 * k)))
         self.banner = ImageFont.truetype(FONT_BOLD, max(16, int(26 * k)))
+        self.k = k
+        self.line_h = int(self.panel.size * 1.5)  # row spacing follows the font size (1080p frames)
 
     def label(self, draw: ImageDraw.ImageDraw, x: float, y: float, text: str, color) -> None:
         left, t, r, b = draw.textbbox((0, 0), text, font=self.small)
@@ -155,89 +184,114 @@ class Painter:
 
 def render_one(entry: dict, cache: Path, out_dir: Path, model: str, imgsz: int) -> dict:
     name = entry["name"]
-    video = REPO_ROOT / "data/videos/ai_demo" / f"{name}.mp4"
+    video = REPO_ROOT / entry.get("video", f"data/videos/ai_demo/{name}.mp4")
+    reference = cv2.imread(str(REPO_ROOT / entry["stabilize"])) if entry.get("stabilize") else None
+    start = float(entry.get("start", 0.0))
     pkl = cache / f"{name}_dets.pkl"
     if pkl.exists():
         data = pickle.load(open(pkl, "rb"))
     else:
-        data = detect_video(video, model, imgsz)
+        data = detect_video(video, model, imgsz, start, entry.get("seconds"), entry.get("detect_step", 2), reference)
         pickle.dump(data, open(pkl, "wb"))
+    records = [(r[0], r[1], r[2] if len(r) > 2 else None) for r in data["frames"]]  # old caches: no H
+    ref_frames = [(t, to_reference(dets, H)) for t, dets, H in records]
     cap = cv2.VideoCapture(str(video))
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    roi_px = np.array(entry["roi"], np.float32)
-    background = cv2.imread(str(cache / entry["background"]))
-    plane, calib = calibrate(data["frames"], roi_px, background, (w, h), entry.get("vp_road"))
-    labels, emergency = track_labels(data["frames"])
+    roi_px = np.array(entry["roi"], np.float32)  # in reference coordinates (= frame coordinates if not stabilised)
+    background = reference if reference is not None else cv2.imread(str(cache / entry["background"]))
+    plane, calib = calibrate(ref_frames, roi_px, background, (w, h), entry.get("vp_road"))
+    labels, emergency = track_labels(ref_frames)
     counter = LaneCounter([RoiConfig("roi", [(x / w, y / h) for x, y in entry["roi"]])])
     speed = SpeedEstimator(plane, window_s=1e9)
-    by_index = {round(t * fps): dets for t, dets in data["frames"]}
+    clearance = ClearanceEstimator(exit_edge([tuple(p) for p in entry["roi"]]), plane)
+    by_index = {round(t * fps): (dets, ref, H) for (t, dets, H), (_, ref) in zip(records, ref_frames, strict=True)}
     painter = Painter(w)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    tmp = out_dir / f".{name}.tmp.avi"  # next to the output, not in /tmp (the system disk can be full)
+    out_name = entry.get("output", f"{name}_yolo")
+    tmp = out_dir / f".{out_name}.tmp.avi"  # next to the output, not in /tmp (the system disk can be full)
     writer = cv2.VideoWriter(str(tmp), cv2.VideoWriter_fourcc(*"MJPG"), fps, (w, h))
-    dets, stats, index = [], [], 0
+    pairs, roi_frame, stats = [], roi_px, []
     emergency_seen: set[int] = set()
-    while True:
+    index = int(round(start * fps))
+    end = index + int(round(float(entry["seconds"]) * fps)) if entry.get("seconds") else None
+    cap.set(cv2.CAP_PROP_POS_FRAMES, index)
+    while end is None or index < end:
         ok, frame = cap.read()
         if not ok:
             break
         t = index / fps
         if index in by_index:
-            dets = dedupe([d for d in by_index[index] if d[6] is not None], emergency)
-            inside = [d for d in dets if cv2.pointPolygonTest(roi_px, ((d[0] + d[2]) / 2, d[3]), False) >= 0]
-            speed.update([(d[6], "roi", ((d[0] + d[2]) / 2, d[3])) for d in inside], t, w, h)
+            dets, ref, H = by_index[index]
+            if H is not None:  # the ROI drawn on the reference, seen in this (shaken) frame
+                roi_frame = np.float32(warp_points(map(tuple, roi_px), np.linalg.inv(np.asarray(H, float))))
+            kept = dedupe([d for d in dets if d[6] is not None], emergency)
+            ref_of = {id(d): r for d, r in zip(dets, ref, strict=True)}
+            pairs = [(d, ref_of[id(d)]) for d in kept]
+            inside = [r for _, r in pairs if cv2.pointPolygonTest(roi_px, ((r[0] + r[2]) / 2, r[3]), False) >= 0]
+            speed.update([(r[6], "roi", ((r[0] + r[2]) / 2, r[3])) for r in inside], t, w, h)
             obs = counter.count(
-                [Detection(d[0], d[1], d[2], d[3], frame_label(d, labels, emergency), d[5], d[6]) for d in dets],
-                w,
-                h,
-                name,
-                fps,
-                "ok",
-            )["movements"].get("roi", {"vehicle_count": 0, "occupancy_est": 0.0, "classes": {}})
+                [Detection(r[0], r[1], r[2], r[3], frame_label(r, labels, emergency), r[5], r[6]) for _, r in pairs],
+                w, h, name, fps, "ok",
+            )["movements"].get("roi", {"vehicle_count": 0, "occupancy_est": 0.0, "classes": {}})  # fmt: skip
             speeds = speed.track_speeds()
-            in_ids = {d[6] for d in inside}
-            live = [speeds[i] for i in in_ids if i in speeds]
-            emergency_now = [d for d in inside if d[6] in emergency]
-            emergency_seen |= {d[6] for d in emergency_now}
+            live = [speeds[r[6]] for r in inside if r[6] in speeds]
+            lane_kmh = statistics.median(live) if live else None
+            clearance.update(
+                {r[6]: ((r[0] + r[2]) / 2, r[3]) for _, r in pairs},
+                {r[6] for r in inside},
+                t, w, h,
+                lane_kmh / 3.6 if lane_kmh is not None else None,
+            )  # fmt: skip
+            clear = clearance.estimate()
+            emergency_now = [r for r in inside if r[6] in emergency]
+            emergency_seen |= {r[6] for r in emergency_now}
             stats.append(
                 {
                     "t": round(t, 2),
                     "vehicle_count": obs["vehicle_count"],
                     "occupancy_est": obs["occupancy_est"],
                     "classes": obs.get("classes", {}),
-                    "avg_speed_kmh": round(statistics.median(live), 1) if live else None,
+                    "avg_speed_kmh": round(lane_kmh, 1) if lane_kmh is not None else None,
+                    "clearance_time_s": clear["clearance_time_s"],
+                    "discharge_per_min": clear["discharge_per_min"],
+                    "clearance_basis": clear["basis"],
                     "emergency_in_roi": len(emergency_now),
                 }
             )
+        in_roi = [cv2.pointPolygonTest(roi_px, ((r[0] + r[2]) / 2, r[3]), False) >= 0 for _, r in pairs]
         frame = draw_frame(
-            frame, entry, roi_px, dets, labels, emergency, speed.track_speeds(), stats[-1] if stats else None, painter
-        )
+            frame, entry, roi_frame, [d for d, _ in pairs], in_roi, labels, emergency, speed.track_speeds(),
+            stats[-1] if stats else None, painter,
+        )  # fmt: skip
         writer.write(frame)
         index += 1
     writer.release()
-    mp4 = out_dir / f"{name}_yolo.mp4"
+    mp4 = out_dir / f"{out_name}.mp4"
+    scale = ["-vf", "scale=1280:-2"] if w > 1280 else []  # web demo size
     subprocess.run(
-        ["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-c:v", "libx264", "-crf", "24", "-preset", "veryfast",
-         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(mp4)],
+        ["ffmpeg", "-v", "error", "-y", "-i", str(tmp), *scale, "-c:v", "libx264", "-crf", "24",
+         "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(mp4)],
         check=True,
     )  # fmt: skip
     tmp.unlink(missing_ok=True)
     per_track = speed.track_speeds()
     summary = {
         "video": str(video.relative_to(REPO_ROOT)),
+        "segment_s": [start, round(index / fps, 2)],
+        "stabilized": reference is not None,
         "output": str(mp4.relative_to(REPO_ROOT)),
-        "model": "models/yolo12m_street_v6.pt",
+        "model": model,
         "roi_px": entry["roi"],
         "calibration": calib,
         "emergency_tracks": sorted(emergency),
         "emergency_in_roi": sorted(emergency_seen),
         "vehicles_with_speed": len(per_track),
         "median_speed_kmh": round(statistics.median(per_track.values()), 1) if per_track else None,
-        "samples": stats[:: max(1, round(fps / 2))],  # one per second (detections every 2nd frame)
+        "samples": stats[:: max(1, round(fps / entry.get("detect_step", 2)))],  # about one per second
     }
-    (out_dir / f"{name}_yolo.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
+    (out_dir / f"{out_name}.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
     return summary
 
 
@@ -250,12 +304,12 @@ def frame_label(det, labels: dict[int, str], emergency: set[int]) -> str:
     return labels[tid] if lab == "emergency" else lab
 
 
-def draw_frame(frame, entry, roi_px, dets, labels, emergency, speeds, stat, painter: Painter) -> np.ndarray:
+def draw_frame(frame, entry, roi_px, dets, inside, labels, emergency, speeds, stat, painter: Painter) -> np.ndarray:
+    """roi_px: the ROI in this frame's coordinates; inside: per detection, whether it is in the ROI."""
     overlay = frame.copy()
     cv2.fillPoly(overlay, [roi_px.astype(np.int32)], (0, 220, 255))
     frame = cv2.addWeighted(overlay, 0.18, frame, 0.82, 0)
     cv2.polylines(frame, [roi_px.astype(np.int32)], True, (0, 220, 255), 2, cv2.LINE_AA)
-    inside = [cv2.pointPolygonTest(roi_px, ((d[0] + d[2]) / 2, d[3]), False) >= 0 for d in dets]
     for d, ins in zip(dets, inside, strict=True):
         x1, y1, x2, y2, *_, tid = d
         rgb = COLORS[frame_label(d, labels, emergency)]
@@ -271,26 +325,37 @@ def draw_frame(frame, entry, roi_px, dets, labels, emergency, speeds, stat, pain
         kmh = speeds.get(tid)
         text = f"#{tid} {NAMES[lab]}" + (f" {kmh:.0f} km/h" if kmh is not None else "")
         painter.label(draw, x1, y1, text, COLORS[lab])
-    rows = [entry["title"]]
+    rows = []  # only measured values: no hand-written scene description
     if stat:
         rows.append(f"Trong ROI: {stat['vehicle_count']} xe   Mật độ: {stat['occupancy_est']:.0f}%")
         rows.append(
             "Vận tốc TB: " + (f"{stat['avg_speed_kmh']:.0f} km/h" if stat["avg_speed_kmh"] is not None else "–")
         )
+        if stat["clearance_basis"] == "stopped":
+            rows.append("Thời gian thoát làn: đang dừng")
+        elif stat["clearance_time_s"] is not None:
+            rate = f"  ({stat['discharge_per_min']:.0f} xe/phút)" if stat["discharge_per_min"] else ""
+            rows.append(f"Thời gian thoát làn: {stat['clearance_time_s']:.0f} s{rate}")
         cls = stat["classes"]
         rows.append("  ".join(f"{NAMES.get(k, k)}: {v}" for k, v in sorted(cls.items(), key=lambda x: -x[1])) or " ")
     y0 = 8
+    if not rows:
+        return cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
     width = max(draw.textbbox((0, 0), r, font=painter.panel)[2] for r in rows) + 20
-    height = 10 + 26 * len(rows)
+    height = 10 + painter.line_h * len(rows)
     if stat and stat["emergency_in_roi"]:
-        y0 = 52
-        draw.rectangle([0, 0, img.width, 44], fill=(200, 0, 0))
+        bar = int(44 * painter.k)
+        y0 = bar + 8
+        draw.rectangle([0, 0, img.width, bar], fill=(200, 0, 0))
         draw.text(
-            (14, 8), "⚠ PHÁT HIỆN XE ƯU TIÊN TRONG LÀN – ƯU TIÊN PHA XANH", font=painter.banner, fill=(255, 255, 255)
+            (14, int(8 * painter.k)),
+            "⚠ PHÁT HIỆN XE ƯU TIÊN TRONG LÀN – ƯU TIÊN PHA XANH",
+            font=painter.banner,
+            fill=(255, 255, 255),
         )
     draw.rectangle([8, y0, 8 + width, y0 + height], fill=(0, 0, 0))
     for i, r in enumerate(rows):
-        draw.text((18, y0 + 6 + 26 * i), r, font=painter.title if i == 0 else painter.panel, fill=(255, 255, 255))
+        draw.text((18, y0 + 6 + painter.line_h * i), r, font=painter.panel, fill=(255, 255, 255))
     return cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
 
 

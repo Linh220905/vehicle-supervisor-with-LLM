@@ -10,6 +10,8 @@ Optional per camera (CameraConfig fields, or the same keys in detector_options):
 - speed_calibration {"image_points": 4 x [x, y] 0..1, "width_m", "length_m"}: a road rectangle of known
   size (e.g. one lane x N lane-marking periods, data/calibration/*.json). Adds avg_speed_kmh (median
   over vehicles) and speed_samples to observation["movements"][m] (vision/speed.py). Turns tracking on.
+- With track ids (count_lines or speed_calibration): clearance_time_s, discharge_per_min and clearance_basis
+  per movement (vision/clearance.py): time to clear the vehicles now in the ROI across its near edge.
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ import cv2
 import numpy as np
 from loguru import logger
 
+from vision.clearance import ClearanceEstimator, exit_edge
 from vision.counter import LaneCounter, utc_now
 from vision.detector import VehicleDetector, load_detector
 from vision.emergency_lights import EmergencyLightDetector
@@ -125,6 +128,7 @@ class CameraPipeline:
         self.counter = LaneCounter(config.rois, config.anchor)
         self.line_counter = LineCounter(lines, config.rois, config.anchor) if lines else None
         self.speed = SpeedEstimator(GroundPlane.from_config(speed_calibration)) if speed_calibration else None
+        self._clearance: dict[str, ClearanceEstimator] = {}  # per movement, built on the first tracked frame
         self.light_detector = EmergencyLightDetector()
         self.stabilizer: Stabilizer | None = None
         if stabilize:
@@ -217,6 +221,7 @@ class CameraPipeline:
                     entry["emergency_flashing_count"] = entry.get("emergency_flashing_count", 0) + hits
         if self.speed is not None:
             self._update_speed(observation, roi_groups, now, w, h)
+        self._update_clearance(observation, counted, roi_groups, now, w, h)
         assigned = {id(d) for group in roi_groups for d in group}
         in_roi = [id(d) in assigned for d in counted]  # counted[i] is detections[i], warped when stabilised
         annotated = annotate(frame, self.counter, detections, observation, to_frame, self.line_counter, in_roi)
@@ -228,6 +233,31 @@ class CameraPipeline:
             self._annotated_jpeg = ann.tobytes() if ann_ok else None
             self._last_frame_at = now
         return observation
+
+    def _update_clearance(self, observation: dict, counted: list, roi_groups: list, now: float, w: int, h: int) -> None:
+        """Queue clearance time per movement (vision/clearance.py). Needs track ids (tracking on)."""
+        points = {d.track_id: d.anchor_point(self.config.anchor) for d in counted if d.track_id is not None}
+        if not points and not self._clearance:
+            return  # no tracker: nothing to measure
+        plane = self.speed.ground if self.speed is not None else None
+        for (movement_id, polygon), group in zip(self.counter.polygons(w, h), roi_groups, strict=True):
+            est = self._clearance.get(movement_id)
+            if est is None:
+                est = self._clearance[movement_id] = ClearanceEstimator(exit_edge(polygon.exterior.coords[:-1]), plane)
+            entry = observation["movements"].setdefault(
+                movement_id, {"vehicle_count": 0, "occupancy_est": 0.0, "classes": {}}
+            )
+            kmh = entry.get("avg_speed_kmh")
+            inside = {d.track_id for d in group if d.track_id is not None}
+            est.update(points, inside, now, w, h, kmh / 3.6 if kmh is not None else None)
+            r = est.estimate()
+            entry.update(
+                {
+                    "clearance_time_s": r["clearance_time_s"],
+                    "discharge_per_min": r["discharge_per_min"],
+                    "clearance_basis": r["basis"],
+                }
+            )
 
     def _update_speed(self, observation: dict, roi_groups: list, now: float, w: int, h: int) -> None:
         items = [

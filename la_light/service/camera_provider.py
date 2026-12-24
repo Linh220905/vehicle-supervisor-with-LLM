@@ -17,6 +17,10 @@ lane regions, percent), not from loop detectors. snapshot.camera.status 'offline
 or a null reading means unknown demand, never zero demand. expert_advice is
 computed from the same camera occupancy. get_camera_observation returns counts per
 movement, vehicle classes, and line-crossing flow_per_min when available.
+clearance_time_s (when present) is the estimated time in seconds for the vehicles now
+queued in that movement's lane to pass the stop line once they can move (measured
+discharge rate, or distance / lane speed); discharge_per_min is the measured rate.
+Prefer giving green to movements whose queue needs longer to clear.
 """,
     "fused": """
 Fused mode (Camera-first hybrid): for each movement, snapshot.occupancy uses the
@@ -24,7 +28,8 @@ roadside camera reading when available and falls back to the SUMO loop detector
 where the camera has no ROI or is offline (see snapshot.occupancy_sources).
 expert_advice is computed from this fused occupancy. Null means unknown demand,
 never zero demand. Use get_camera_observation for vehicle counts, classes, and
-flow_per_min.
+flow_per_min. clearance_time_s (when present) is the estimated time in seconds to clear
+the queue of that movement; discharge_per_min is the measured discharge rate.
 """,
 }
 
@@ -74,6 +79,14 @@ class CameraAwareToolsAdapter(TSCToolsAdapter):
                         **({"flow_per_min": v["flow_per_min"]} if "flow_per_min" in v else {}),
                         **({"avg_speed_px_s": v["avg_speed_px_s"]} if v.get("avg_speed_px_s") is not None else {}),
                         **({"avg_speed_kmh": v["avg_speed_kmh"]} if v.get("avg_speed_kmh") is not None else {}),
+                        **(
+                            {"clearance_time_s": v["clearance_time_s"]} if v.get("clearance_time_s") is not None else {}
+                        ),
+                        **(
+                            {"discharge_per_min": v["discharge_per_min"]}
+                            if v.get("discharge_per_min") is not None
+                            else {}
+                        ),
                         **(
                             {"emergency_flashing_count": v["emergency_flashing_count"]}
                             if v.get("emergency_flashing_count")

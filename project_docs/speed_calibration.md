@@ -226,7 +226,7 @@ Nhận xét:
 
 ### 8.4 Áp dụng cho 5 video AI (demo web)
 
-`python -m vision.render_demo data/calibration/ai_demo.json` tạo `data/videos/precomputed/ai_*_yolo.mp4`
+`python -m vision.render_demo data/calibration/demo_videos.json` tạo `data/videos/precomputed/ai_*_yolo.mp4`
 và `.json` (thông số hiệu chuẩn, thống kê mỗi giây).
 
 | Video | f (px) | Camera cao | Xe có vận tốc | Trung vị | Xe ưu tiên |
@@ -243,3 +243,40 @@ tụ hợp lý. Video quay thật không gặp vấn đề này. Với video AI,
 
 Xe ưu tiên: một track được tính là xe ưu tiên khi có ít nhất 5 hộp `emergency` với độ tin cậy ≥ 0,7 (ngưỡng
 của model v6). 3 video không có xe cứu thương không bị báo nhầm.
+
+## 9. Thời gian thoát làn (cho LLM ra quyết định)
+
+Code: `vision/clearance.py`. Có trong observation của camera
+(`movements[m].clearance_time_s`, `discharge_per_min`, `clearance_basis`) và trong snapshot gửi LLM
+(`la_light/service/camera_provider.py`). Prompt cũng giải thích ý nghĩa: ưu tiên pha xanh cho hướng
+cần nhiều thời gian xả hàng chờ hơn.
+
+**Định nghĩa:** thời gian để toàn bộ số xe đang nằm trong ROI làn tới đi qua vạch dừng. Vạch dừng là cạnh
+gần camera nhất của ROI.
+
+| Trường hợp | Công thức | `clearance_basis` |
+|---|---|---|
+| Đã đo được tốc độ xả (≥ 2 xe đi qua vạch trong ≥ 3 s gần nhất, cửa sổ 30 s) | `T = N_trong_ROI / r`, với `r` = số xe qua vạch / thời gian | `discharge_rate` |
+| Chưa có xe nào qua vạch nhưng làn đang chạy (v ≥ 1 m/s) | `T = d_xa_nhất / v_làn`, với `d` đo bằng mét trên mặt đường | `distance_speed` |
+| Làn đứng yên (v < 1 m/s, ví dụ đèn đỏ) | không có số | `stopped` |
+| Chưa biết vận tốc (giây đầu tiên) | không có số | `unknown` |
+| ROI trống | `T = 0` | `empty` |
+
+Tốc độ xả `r` là số **đo thật** nên đã gồm cả thời gian khởi động của hàng chờ và khoảng cách giữa các xe.
+Một xe chỉ được tính là "đã thoát" khi đi từ trong ROI ra ngoài qua vạch dừng; xe đi ngược chiều vào ROI
+không được tính.
+
+Kết quả trên 7 video demo (giá trị trung vị theo từng giây):
+
+| Video | Vận tốc trung vị | Thời gian thoát làn (min / trung vị / max) |
+|---|---:|---|
+| IMG_9468 (thật) | 36,5 km/h | 1,0 / 2,8 / 4,4 s |
+| IMG_9472 (thật) | 29,3 km/h | 1,7 / 3,3 / 5,3 s |
+| ai_ambulance_a | 12,5 km/h | 4,3 / 6,0 / 16,4 s |
+| ai_ambulance_b | 14,3 km/h | 4,4 / 6,9 / 10,7 s |
+| ai_light_traffic | 41,1 km/h | 1,1 / 6,0 / 10,0 s |
+| ai_stalled_sedan | 20,9 km/h | 9,0 / **14,0** / 28,5 s (làn có xe chết máy nên thoát chậm nhất) |
+| ai_traffic | 38,0 km/h | 1,7 / 2,8 / 7,2 s |
+
+Test: `vision/tests/test_clearance.py` (8 ca, gồm cả pipeline) và
+`la_light/service/tests/test_camera_provider_clearance.py` (snapshot LLM).
