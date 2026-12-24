@@ -1,0 +1,40 @@
+# Production on the VPS (shared with other services):
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Data lives OUTSIDE the git checkout, so `git pull` / `git reset` never touches it:
+#   $SMARTLIGHT_DATA (default ../smartlight-data)/smartlight.db, results/, videos/{precomputed,ai_demo,uploads}
+# The web UI plays the pre-rendered YOLO videos (CAMERA_STREAM_MODE=static, set in .env); no PyTorch /
+# YOLO in this image (INSTALL_MODEL=false): live detection would need ~1 GB RAM and both CPUs of the VPS.
+# nginx (TLS) proxies the public domain to 127.0.0.1:8010.
+services:
+  smartlight:
+    build:
+      context: .
+      args:
+        INSTALL_SUMO: "true"
+        INSTALL_MODEL: "false"
+    image: smartlight:latest
+    container_name: smartlight
+    ports:
+      - "127.0.0.1:8010:8000"
+    env_file:
+      - .env
+    environment:
+      SIM_MODE: real
+      CAMERA_STREAM_MODE: static
+    volumes:
+      - ${SMARTLIGHT_DATA:-../smartlight-data}:/data
+      - ${SMARTLIGHT_DATA:-../smartlight-data}/videos:/app/data/videos
+      - ./data/calibration:/app/data/calibration:ro
+      - ./models:/app/models:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1536M
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
