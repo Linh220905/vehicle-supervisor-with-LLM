@@ -56,6 +56,7 @@ export default function MapPage() {
   const queryClient = useQueryClient();
   const health = useQuery({ queryKey: ["health"], queryFn: () => get<Health>("/health"), staleTime: 30_000 });
   const staticMode = health.data?.camera_stream_mode === "static";
+  const modeKnown = health.data !== undefined; // until then, do not start a live pipeline that static mode never needs
   const locations = useQuery({ queryKey: ["locations"], queryFn: () => get<LocationOut[]>("/locations"), refetchInterval: 3000 });
   const cameras = useQuery({ queryKey: ["cameras"], queryFn: () => get<CameraOut[]>("/cameras"), enabled: can("admin") });
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -79,7 +80,7 @@ export default function MapPage() {
   }, [all, search]);
   const refresh = useCallback(() => { queryClient.invalidateQueries({ queryKey: ["locations"] }); }, [queryClient]);
   const editing = mode.kind !== "view";
-  const camera = useAutoCamera(editing ? null : selected, !staticMode && can("admin", "operator"), refresh);
+  const camera = useAutoCamera(editing ? null : selected, modeKnown && !staticMode && can("admin", "operator"), refresh);
 
   const save = useMutation({
     mutationFn: (body: LocationCreate) =>

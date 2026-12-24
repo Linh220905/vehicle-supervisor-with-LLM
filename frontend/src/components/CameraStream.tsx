@@ -17,6 +17,13 @@ export default function CameraStream({
 }) {
   const [failed, setFailed] = useState(false);
   const [key, setKey] = useState(0);
+  // The mode is only known once /api/health answers; a live attempt that failed before that must not
+  // hide the pre-rendered video (a viewer cannot start the live pipeline, so its first try always fails).
+  const [prevStatic, setPrevStatic] = useState(staticMode);
+  if (staticMode !== prevStatic) {
+    setPrevStatic(staticMode);
+    setFailed(false);
+  }
 
   if (failed) {
     return (
