@@ -40,7 +40,7 @@ COPY vision/ vision/
 COPY backend/ backend/
 COPY scenarios/ scenarios/
 COPY contracts/ contracts/
-COPY analyze_tsc_results.py ./
+COPY research/ research/
 COPY --from=web /src/frontend/dist frontend/dist
 RUN mkdir -p /data
 VOLUME ["/data"]

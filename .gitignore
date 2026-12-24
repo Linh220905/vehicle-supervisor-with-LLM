@@ -14,7 +14,6 @@ utils/config.yaml
 CODEX_MEMORY.md
 
 # Local research notes and experiment outputs
-/docs/
 /results/
 
 # Local IDE / agent state

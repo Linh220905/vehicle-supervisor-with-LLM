@@ -68,7 +68,8 @@ def test_cli_still_runs(tmp_path):
     subprocess.run(
         [
             sys.executable,
-            "run_fixtime.py",
+            "-m",
+            "research.run_fixtime",
             "--scenario",
             "4way",
             "--event-config",

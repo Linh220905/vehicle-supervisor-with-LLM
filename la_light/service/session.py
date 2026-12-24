@@ -172,7 +172,7 @@ def summarize_tripinfo(tripinfo: str | None, event_config_path: str) -> dict:
     """Reuse analyze_tsc_results.summarize_tripinfo (regular vs special vehicles)."""
     if not tripinfo or not Path(tripinfo).exists():
         return {}
-    spec = importlib.util.spec_from_file_location("analyze_tsc_results", PROJECT_ROOT / "analyze_tsc_results.py")
+    spec = importlib.util.spec_from_file_location("analyze_tsc_results", PROJECT_ROOT / "research" / "analyze_tsc_results.py")
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
