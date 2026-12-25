@@ -53,6 +53,29 @@ export interface RunStatic {
   layout: Record<string, { direction: string | null; number_of_lanes: number | null; lane_ids: string[] }>;
   control_constraints?: Record<string, unknown>;
   mock?: boolean;
+  geometry?: NetGeometry | null;
+}
+
+export type Point = [number, number];
+
+/** Road network of the run, for the web SUMO view (SUMO metres, y up). */
+export interface NetGeometry {
+  tls_id: string;
+  bounds: [number, number, number, number];
+  lanes: { id: string; shape: Point[]; width: number; sidewalk: boolean }[];
+  junctions: { id: string; shape: Point[] }[];
+  links: { index: number; lane: string; movement: string | null }[];
+}
+
+export type VehicleKind = "car" | "motorcycle" | "bus" | "truck" | "emergency" | "obstacle";
+/** [id, x, y, angle in degrees clockwise from north, kind, length in m]; (x, y) is the front bumper. */
+export type FrameVehicle = [string, number, number, number, VehicleKind, number];
+
+/** One SUMO second: signal state (one char per link) and every vehicle. */
+export interface StepFrame {
+  sim_time: number;
+  tls_state: string;
+  vehicles: FrameVehicle[];
 }
 
 export interface CameraObservation {
@@ -148,6 +171,7 @@ export type WsMessage =
   | Envelope<"run.static", RunStatic>
   | Envelope<"step.state", IntersectionState>
   | Envelope<"step.decision", Decision>
+  | Envelope<"step.frame", StepFrame>
   | Envelope<"event.alert", Alert>
   | Envelope<"run.summary", RunSummary>
   | { type: "pong" };

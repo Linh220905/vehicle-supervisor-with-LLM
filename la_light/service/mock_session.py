@@ -13,8 +13,9 @@ from collections.abc import Callable
 
 from la_light.service.config import RunConfig, RunSummary
 from la_light.service.controllers import OCCUPANCY_CONTROLLERS, CameraOfflineRotation, camera_offline
+from la_light.service.frames import mock_frames
 from la_light.service.messages import camera_occupancy, max_pressure, message
-from la_light.service.session import AlertTracker, SessionControl, _alert
+from la_light.service.session import AlertTracker, SessionControl, _alert, safe_geometry
 
 _DIR = {"r": "Right Turn", "s": "Through", "l": "Left Turn"}
 
@@ -160,6 +161,8 @@ class MockSession:
         counters = {"steps": 0, "llm": 0, "fallbacks": 0, "overrides": 0}
         sim_time, phase_id, status, reason = 0.0, 0, "finished", "vehicles_cleared"
         delta = cfg.fixtime_green_seconds if cfg.controller == "fixtime" else 5
+        geometry = safe_geometry(cfg.scenario, cfg.tls_id)
+        static["geometry"] = geometry
         self._emit("run.status", {"status": "running", "error": None})
         self._emit("run.static", static)
         while sim_time < self.num_seconds:
@@ -284,7 +287,7 @@ class MockSession:
                         "event.alert", _alert("warning", "LLM_FALLBACK", explanation, {"step": counters["steps"]})
                     )
                 counters["llm"] += source == "llm"
-            phase_id = new_phase
+            previous_phase, phase_id = phase_id, new_phase
             self._emit(
                 "step.decision",
                 {
@@ -303,6 +306,10 @@ class MockSession:
                     else {"user_id": override["user_id"], "remaining_steps": override["remaining_steps"]},
                 },
             )
+            if geometry is not None:
+                for frame in mock_frames(geometry, sim_time, delta + 3, phase_movements, previous_phase, phase_id,
+                                         occupancy, emergency[0]["movement_id"] if emergency else None):  # fmt: skip
+                    self._emit("step.frame", frame)
             if self.step_seconds:
                 time.sleep(self.step_seconds)
             sim_time += delta + 3

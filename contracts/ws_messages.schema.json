@@ -8,6 +8,7 @@
     {"$ref": "#/$defs/RunStaticMessage"},
     {"$ref": "#/$defs/StepStateMessage"},
     {"$ref": "#/$defs/StepDecisionMessage"},
+    {"$ref": "#/$defs/StepFrameMessage"},
     {"$ref": "#/$defs/EventAlertMessage"},
     {"$ref": "#/$defs/RunSummaryMessage"},
     {"$ref": "#/$defs/PongMessage"}
@@ -64,7 +65,8 @@
           }
         },
         "control_constraints": {"type": "object"},
-        "mock": {"type": "boolean"}
+        "mock": {"type": "boolean"},
+        "geometry": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/NetGeometry"}], "description": "road network for the web SUMO view; null when unavailable"}
       }
     },
     "RunStaticMessage": {
@@ -221,6 +223,46 @@
     "RunSummaryMessage": {
       "allOf": [{"$ref": "#/$defs/Envelope"}, {
         "properties": {"type": {"const": "run.summary"}, "data": {"$ref": "#/$defs/RunSummary"}}
+      }]
+    },
+
+    "Point": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}], "minItems": 2, "maxItems": 2},
+    "NetGeometry": {
+      "type": "object",
+      "required": ["tls_id", "bounds", "lanes", "junctions", "links"],
+      "properties": {
+        "tls_id": {"type": "string"},
+        "bounds": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "[xmin, ymin, xmax, ymax] in SUMO metres"},
+        "lanes": {"type": "array", "items": {
+          "type": "object", "required": ["id", "shape", "width", "sidewalk"],
+          "properties": {"id": {"type": "string"}, "shape": {"type": "array", "items": {"$ref": "#/$defs/Point"}}, "width": {"type": "number"}, "sidewalk": {"type": "boolean"}}
+        }},
+        "junctions": {"type": "array", "items": {
+          "type": "object", "required": ["id", "shape"],
+          "properties": {"id": {"type": "string"}, "shape": {"type": "array", "items": {"$ref": "#/$defs/Point"}}}
+        }},
+        "links": {"type": "array", "description": "signal links of tls_id; index = position in StepFrame.tls_state", "items": {
+          "type": "object", "required": ["index", "lane", "movement"],
+          "properties": {"index": {"type": "integer", "minimum": 0}, "lane": {"type": "string"}, "movement": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/MovementId"}]}}
+        }}
+      }
+    },
+    "StepFrame": {
+      "type": "object",
+      "required": ["sim_time", "tls_state", "vehicles"],
+      "properties": {
+        "sim_time": {"type": "number"},
+        "tls_state": {"type": "string", "description": "SUMO signal state, one char per link (G/g green, y yellow, r red)"},
+        "vehicles": {"type": "array", "items": {
+          "type": "array", "minItems": 6, "maxItems": 6, "description": "[id, x, y, angle_deg (clockwise from north), kind, length_m]; (x, y) is the front bumper",
+          "prefixItems": [{"type": "string"}, {"type": "number"}, {"type": "number"}, {"type": "number"},
+            {"enum": ["car", "motorcycle", "bus", "truck", "emergency", "obstacle"]}, {"type": "number"}]
+        }}
+      }
+    },
+    "StepFrameMessage": {
+      "allOf": [{"$ref": "#/$defs/Envelope"}, {
+        "properties": {"type": {"const": "step.frame"}, "data": {"$ref": "#/$defs/StepFrame"}}
       }]
     },
 

@@ -337,6 +337,8 @@ class RunManager:
         if kind == "step.state":
             active.pending_state = data
             return
+        if kind == "step.frame":  # live view only (one per SUMO second): never stored
+            return
         with self.session_factory() as db:
             run = db.get(Run, active.run_id)
             if run is None:

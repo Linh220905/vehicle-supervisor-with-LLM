@@ -301,9 +301,10 @@ Mọi message có dạng `{"type", "run_id", "ts", "data"}`. Ngay sau khi kết 
 | `type` | `data` | Khi nào |
 |---|---|---|
 | `run.status` | `{status, error}`; `status` là `queued`, `running`, `paused`, `stopping`, `finished`, `stopped` hoặc `failed` | Khi trạng thái đổi |
-| `run.static` | `{scenario, controller, observation_source, phase_count, phase_movements, permissive_movements, movements, layout, control_constraints}` | Một lần lúc bắt đầu |
+| `run.static` | `{scenario, controller, observation_source, phase_count, phase_movements, permissive_movements, movements, layout, control_constraints, geometry}`; `geometry` (làn, hình nút giao, liên kết đèn lấy từ `.net.xml`, hoặc null) dùng cho khung mô phỏng SUMO trên web | Một lần lúc bắt đầu |
 | `step.state` | IntersectionState | Mỗi bước, trước quyết định |
 | `step.decision` | Decision | Mỗi bước |
+| `step.frame` | `{sim_time, tls_state, vehicles}`; `tls_state` là chuỗi trạng thái đèn của SUMO (G/g/y/r), `vehicles` gồm `[id, x, y, angle, kind, length]` cho từng xe. Chỉ gửi trực tiếp, không lưu và không phát lại | Mỗi giây mô phỏng, cả giữa hai quyết định |
 | `event.alert` | `{level, code, message, details}`; `level` là `info`, `warning` hoặc `error`; `code` là `EMERGENCY_APPROACHING`, `ACCIDENT`, `SENSOR_FAILURE`, `CAMERA_OFFLINE`, `LLM_FALLBACK` hoặc `OVERRIDE` | Khi tình huống bắt đầu (không lặp lại) |
 | `run.summary` | RunSummary kèm `metrics` | Khi kết thúc |
 

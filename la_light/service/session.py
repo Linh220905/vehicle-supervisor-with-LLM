@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import threading
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from time import perf_counter
 from typing import Any
@@ -29,6 +30,7 @@ from la_light.service.controllers import (
     camera_offline,
     mp_phase,
 )
+from la_light.service.frames import FrameRecorder, net_geometry
 from la_light.service.messages import build_state, build_static, message
 from la_light.service.safety import SafetyGuard
 
@@ -150,6 +152,27 @@ def _alert(level: str, code: str, text: str, details: dict) -> dict:
     return {"level": level, "code": code, "message": text, "details": details}
 
 
+def safe_geometry(scenario: str, tls_id: str) -> dict | None:
+    """Road geometry for the web SUMO view; a missing or broken network only hides that view."""
+    try:
+        return net_geometry(scenario, tls_id)
+    except (OSError, ValueError, ET.ParseError):
+        logger.exception("Road geometry of {} unavailable", scenario)
+        return None
+
+
+def _step_callback_owner(env: Any) -> Any | None:
+    """The wrapper (BaseTSCEnvWrapper) that runs a callback at every SUMO step, if the env has one."""
+    target, seen = env, set()
+    while target is not None and id(target) not in seen:
+        seen.add(id(target))
+        attributes = getattr(target, "__dict__", {})
+        if "simulation_step_callback" in attributes:
+            return target
+        target = attributes.get("env")
+    return None
+
+
 def default_env_factory(config: RunConfig, delta_time: int) -> Any:
     from la_light.runtime import build_env
 
@@ -234,6 +257,33 @@ class SimulationSession:
         except Exception as exc:
             return {"camera_id": None, "status": "offline", "error": str(exc), "movements": {}}
 
+    def _attach_frames(self, env: Any) -> None:
+        """Send a `step.frame` (signal state, vehicle positions) at every SUMO second, between decisions too."""
+        owner = _step_callback_owner(env)
+        conn = getattr(getattr(getattr(env, "unwrapped", None), "tsc_env", None), "sumo", None)
+        if owner is None or conn is None:
+            return
+        recorder = FrameRecorder(conn, self.config.tls_id)
+        previous = owner.simulation_step_callback  # the event wrapper's per-step event updates
+        failed = False
+
+        def on_step() -> None:
+            nonlocal failed
+            if previous is not None:
+                previous()
+            if failed:
+                return
+            try:
+                frame = recorder.capture()
+            except Exception:  # the web view is optional: never let it break the run
+                logger.exception("SUMO frame capture failed; the web SUMO view stops for this run")
+                failed = True
+                return
+            if frame is not None:
+                self._emit("step.frame", frame)
+
+        owner.set_simulation_step_callback(on_step)
+
     def run(self) -> RunSummary:
         cfg = self.config
         counters = {"steps": 0, "llm": 0, "fallbacks": 0, "overrides": 0}
@@ -247,7 +297,10 @@ class SimulationSession:
             tripinfo = getattr(env.unwrapped, "trip_info", None)
             self.controller.setup(env)
             safety = SafetyGuard(phase_num=phase_num)
-            self._emit("run.static", build_static(env, cfg.scenario, cfg.controller, cfg.observation_source))
+            static = build_static(env, cfg.scenario, cfg.controller, cfg.observation_source)
+            static["geometry"] = safe_geometry(cfg.scenario, cfg.tls_id)
+            self._emit("run.static", static)
+            self._attach_frames(env)
             phase_id, done = 0, False
             while not done:
                 self.control.wait_if_paused(

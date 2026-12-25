@@ -24,6 +24,7 @@ import IntersectionView from "../components/IntersectionView";
 import OccupancyBars from "../components/OccupancyBars";
 import PhaseChart from "../components/PhaseChart";
 import RunControls from "../components/RunControls";
+import SumoView from "../components/SumoView";
 import { Card, Empty, ErrorText, SourceBadge, Stat, StatusBadge } from "../components/ui";
 import { useRunSocket } from "../hooks/useRunSocket";
 import { CONTROLLER_LABEL, OBS_LABEL, formatSimTime } from "../utils/format";
@@ -171,6 +172,12 @@ export default function DashboardPage() {
           tone={accidentCount > 0 || failedSensors > 0 ? "warning" : "default"}
         />
       </div>
+
+      {staticInfo?.geometry && (
+        <Card title="Mô phỏng SUMO (trực tiếp, từng giây)">
+          <SumoView geometry={staticInfo.geometry} frames={live.frames} status={live.status} />
+        </Card>
+      )}
 
       {/* Main operational area */}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_360px]">

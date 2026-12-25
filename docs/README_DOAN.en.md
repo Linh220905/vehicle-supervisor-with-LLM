@@ -301,9 +301,10 @@ Every message has the form `{"type", "run_id", "ts", "data"}`. Right after conne
 | `type` | `data` | When |
 |---|---|---|
 | `run.status` | `{status, error}`; `status` is `queued`, `running`, `paused`, `stopping`, `finished`, `stopped` or `failed` | When the status changes |
-| `run.static` | `{scenario, controller, observation_source, phase_count, phase_movements, permissive_movements, movements, layout, control_constraints}` | Once, at the start |
+| `run.static` | `{scenario, controller, observation_source, phase_count, phase_movements, permissive_movements, movements, layout, control_constraints, geometry}`; `geometry` (lanes, junction shapes, signal links from the `.net.xml`, or null) feeds the web SUMO view | Once, at the start |
 | `step.state` | IntersectionState | Every step, before the decision |
 | `step.decision` | Decision | Every step |
+| `step.frame` | `{sim_time, tls_state, vehicles}`; `tls_state` is SUMO's signal string (G/g/y/r), `vehicles` is `[id, x, y, angle, kind, length]` per vehicle. Live only, never stored or replayed | Every SUMO second, between decisions too |
 | `event.alert` | `{level, code, message, details}`; `level` is `info`, `warning` or `error`; `code` is `EMERGENCY_APPROACHING`, `ACCIDENT`, `SENSOR_FAILURE`, `CAMERA_OFFLINE`, `LLM_FALLBACK` or `OVERRIDE` | When a situation starts (not repeated) |
 | `run.summary` | RunSummary with `metrics` | At the end |
 
