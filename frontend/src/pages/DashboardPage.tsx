@@ -173,41 +173,21 @@ export default function DashboardPage() {
         />
       </div>
 
-      {staticInfo?.geometry && (
-        <Card title="Mô phỏng SUMO (trực tiếp, từng giây)">
+      <Card title="Mô phỏng SUMO (trực tiếp, từng giây)">
+        {staticInfo?.geometry ? (
           <SumoView geometry={staticInfo.geometry} frames={live.frames} status={live.status} />
-        </Card>
-      )}
+        ) : staticInfo ? (
+          // runs recorded before the road geometry was sent: the schematic diagram is all there is
+          <div className="flex justify-center">
+            <IntersectionView staticInfo={staticInfo} state={live.state} phaseId={phaseId} />
+          </div>
+        ) : (
+          <Empty>Đang chờ dữ liệu…</Empty>
+        )}
+      </Card>
 
       {/* Main operational area */}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_360px]">
-        <Card title="Sơ đồ nút giao">
-          {staticInfo ? (
-            <div className="flex justify-center">
-              <IntersectionView staticInfo={staticInfo} state={live.state} phaseId={phaseId} />
-            </div>
-          ) : (
-            <Empty>Đang chờ dữ liệu…</Empty>
-          )}
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" /> Xanh
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-rose-500" /> Đỏ
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-sm border border-sky-400" /> Xe ưu tiên
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-sm border border-dashed border-slate-400" /> Sự cố
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="font-mono font-bold">?</span> Thiếu dữ liệu
-            </span>
-          </div>
-        </Card>
-
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           {run.data?.camera_id && (
             <Card title="Camera trực tiếp">
