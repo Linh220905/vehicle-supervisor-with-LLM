@@ -19,7 +19,7 @@ from backend.app.errors import ApiError
 from backend.app.models import Camera, LLMProfile, Run, RunStep, User
 from backend.app.schemas import RunCreate
 from backend.app.security import SecretBox
-from backend.app.services.camera_service import CameraService
+from backend.app.services.camera_service import CameraService, static_replay
 from la_light.service.config import FINAL_STATUSES, LLMSettings, RunConfig
 from la_light.service.messages import message
 
@@ -174,7 +174,15 @@ class RunManager:
         if payload.observation_source != "detector" and camera is None:
             raise ApiError(400, "CAMERA_REQUIRED", f"observation_source {payload.observation_source!r} needs camera_id")
         owned_camera_id = None
-        if camera is not None:
+        replay = (
+            static_replay(self.settings.videos_dir, camera)
+            if camera is not None and self.settings.camera_stream_mode == "static"
+            else None
+        )
+        if replay is not None:
+            # static mode: the browser plays the pre-rendered video, the run gets its per-second statistics
+            provider = replay.latest_observation
+        elif camera is not None:
             # A preview the user left running stays running after the run; a camera the run started is stopped.
             owned_camera_id = None if self.cameras.is_running(camera.id) else camera.id
             pipeline = self.cameras.start(camera)

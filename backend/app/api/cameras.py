@@ -13,7 +13,7 @@ from backend.app.deps import AppContext, admin_only, any_user, get_ctx, get_db, 
 from backend.app.errors import ApiError
 from backend.app.models import Camera, CameraRoi, Run, User
 from backend.app.schemas import CameraCreate, CameraObservation, CameraOut, CameraUpdate, RoiIn, VideoUploadOut
-from backend.app.services.camera_service import default_rois
+from backend.app.services.camera_service import default_rois, static_video_path
 
 router = APIRouter(prefix="/cameras", tags=["cameras"])
 
@@ -36,23 +36,7 @@ def redact_credentials(uri: str) -> str:
 
 
 def _static_video_path(ctx: AppContext, camera: Camera) -> Path | None:
-    """Resolve a pre-rendered YOLO MP4 for VPS static playback mode (no live inference)."""
-    opts = camera.detector_options or {}
-    raw = opts.get("static_video")
-    if isinstance(raw, str) and raw.strip():
-        candidate = Path(raw.strip())
-        if not candidate.is_absolute():
-            candidate = (Path(ctx.settings.videos_dir) / "precomputed" / candidate.name).resolve()
-            if not candidate.exists():
-                candidate = (REPO_ROOT / raw.strip()).resolve()
-        if candidate.is_file():
-            return candidate
-    if camera.uri:
-        stem = Path(camera.uri).stem
-        fallback = (Path(ctx.settings.videos_dir) / "precomputed" / f"{stem}_yolo.mp4").resolve()
-        if fallback.is_file():
-            return fallback
-    return None
+    return static_video_path(ctx.settings.videos_dir, camera)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
