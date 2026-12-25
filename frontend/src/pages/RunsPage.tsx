@@ -107,7 +107,7 @@ function NewRunForm({ onCreated, prefill }: { onCreated: (run: RunOut) => void; 
       {!mock && (
         <label className="flex items-center gap-2 self-end pb-2 text-sm">
           <input type="checkbox" checked={form.use_gui} onChange={(e) => set("use_gui", e.target.checked)} />
-          Mở SUMO-GUI (cần cho camera sumo_screenshot)
+          Mở SUMO-GUI (chỉ khi máy chủ có màn hình; cần cho camera sumo_screenshot)
         </label>
       )}
       <div className="flex items-end gap-3 md:col-span-3">

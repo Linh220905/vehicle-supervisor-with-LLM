@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -24,6 +26,13 @@ from la_light.service.config import FINAL_STATUSES, LLMSettings, RunConfig
 from la_light.service.messages import message
 
 QUEUE_SIZE = 2000
+
+
+def display_available() -> bool:
+    """SUMO-GUI needs a desktop: always there on Windows/macOS, on Linux only with an X11/Wayland display."""
+    if not sys.platform.startswith("linux"):
+        return True
+    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
 
 @dataclass
@@ -138,6 +147,12 @@ class RunManager:
         if self.active_run_id:
             raise ApiError(
                 409, "RUN_ALREADY_ACTIVE", "Another run is active; stop it first", {"active_run_id": self.active_run_id}
+            )
+        if payload.use_gui and self.settings.sim_mode == "real" and not display_available():
+            raise ApiError(
+                400,
+                "SUMO_GUI_UNAVAILABLE",
+                "Máy chủ không có màn hình nên không mở được SUMO-GUI. Bỏ chọn 'Mở SUMO-GUI' và theo dõi trên web.",
             )
         event_path = resolve_event_config(self.settings.scenarios_dir, payload.scenario, payload.event_config)
         llm = None
